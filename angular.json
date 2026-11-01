@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "habit-tracker": {
+    "Sakina-Life-Planner": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -56,10 +56,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "habit-tracker:build:production"
+              "buildTarget": "Sakina-Life-Planner:build:production"
             },
             "development": {
-              "buildTarget": "habit-tracker:build:development"
+              "buildTarget": "Sakina-Life-Planner:build:development"
             }
           },
           "defaultConfiguration": "development"
