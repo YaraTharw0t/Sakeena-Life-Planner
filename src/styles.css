@@ -1,1 +1,29 @@
-/* You can add global styles to this file, and also import other style files */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+
+html,
+body {
+    /* لمتصفح Firefox */
+    scrollbar-width: none;
+
+
+    -ms-overflow-style: none;
+}
+
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+    display: none;
+}
+
+
+
+body {
+    background-color: #ede8df;
+    min-height: 100vh;
+    margin: 0;
+
+}
