@@ -2,7 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ضبط طريقة حساب الأحجام ومنع التمرير العرضي */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
 
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+    /* يمنع اهتزاز الصفحة يميناً ويساراً على الفون */
+}
+
+/* جعل الصور تتكيف تلقائياً مع حجم الشاشة */
+img,
+svg {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+/* تنسيقات مخصصة لشاشات الموبايل (أقل من 768px) */
+@media (max-width: 768px) {
+
+    /* تقليل المسافات الداخلية للشاشات الصغيرة */
+    .container {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+
+    /* جعل بطاقة الأجندة تأخذ العرض الكامل مع هامش خفيف */
+    .card {
+        width: 100% !important;
+        padding: 20px 14px !important;
+    }
+
+    /* تصغير أحجام الخطوط الكبيرة قليلاً لتناسب الشاشة الصغيرة */
+    h1 {
+        font-size: 1.5rem !important;
+        /* تقريباً 24px */
+    }
+
+    p {
+        font-size: 0.9rem !important;
+    }
+
+    /* جعل الأزرار والمدخلات عريضة وسهلة اللمس بالإصبع */
+    input,
+    button {
+        width: 100% !important;
+        font-size: 15px !important;
+    }
+
+    /* الناف بار في الموبايل: تقليل الارتفاع والمسافات */
+    nav,
+    .menu {
+        padding: 10px 16px !important;
+        font-size: 0.85rem !important;
+    }
+}
 
 html,
 body {
