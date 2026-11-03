@@ -1,4 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { PlannerUser } from '../../Services/planner-user';
+import { filter, map } from 'rxjs';
+import { NavigationEnd, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-navbar',
@@ -7,6 +11,9 @@ import { Component, OnInit } from '@angular/core';
   styleUrl: './navbar.css',
 })
 export class Navbar implements OnInit {
+
+
+
   currentDateText: string = '';
   ngOnInit(): void {
     this.formatCurrentDate()
@@ -32,4 +39,26 @@ export class Navbar implements OnInit {
   }
 
 
+  private userService = inject(PlannerUser);
+
+  private route = inject(Router)
+
+  // قراءة الاسم من السيرفس كـ Signal
+  userName = this.userService.userName;
+
+
+  isCoverPage = toSignal(
+    this.route.events.pipe(
+      filter(event => event instanceof NavigationEnd),
+      map((event: any) => event.urlAfterRedirects === '/' || event.urlAfterRedirects === '/cover')
+    ),
+    { initialValue: this.route.url === '/' || this.route.url === '/cover' }
+  );
 }
+
+
+
+
+
+
+

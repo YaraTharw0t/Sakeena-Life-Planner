@@ -9,14 +9,14 @@
             <div class="card">
                 <!-- From Uiverse.io by ercnersoy -->
                 <label for="name" class="text-right">صاحبة هذه الاجندة المباركة </label>
-                <input type="text" id="name" name="text" class="input" dir="rtl"
+                <input type="text" id="name" name="text" class="input" dir="rtl" [(ngModel)]="username"
                     placeholder="اكتبي اسمك الكريم هنا......... ">
                 <label for="vision" class="text-right">شعار ونية هذا العام </label>
-                <input type="text" id="vision" name="text" class="input" dir="rtl"
+                <input type="text" id="vision" name="text" class="input" dir="rtl" [(ngModel)]="intention"
                     placeholder="عام السعي الهادئ والاثر  ....">
 
             </div>
-            <a routerLink="/goals">افتحي الأجندة 📖 ➔</a>
+            <a routerLink="/goals" (click)="openPlanner()">افتحي الأجندة📖➔</a>
         </div>
 
     </div>

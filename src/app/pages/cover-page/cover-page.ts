@@ -1,14 +1,17 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { PlannerUser } from '../../Services/planner-user';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-cover-page',
-  imports: [RouterLink],
+  imports: [RouterLink, FormsModule],
   templateUrl: './cover-page.html',
   styleUrl: './cover-page.css',
 })
 export class CoverPage {
   currentDateText: string = '';
+
   ngOnInit(): void {
     this.formatCurrentDate()
 
@@ -30,5 +33,20 @@ export class CoverPage {
     this.currentDateText = `${hijriDate}  | ${gregorianYear} م`;
   }
 
+
+  private userService = inject(PlannerUser)
+  private route = inject(Router)
+  username: string = '';
+  intention: string = '';
+
+  openPlanner() {
+    if (!this.username.trim()) return;
+
+    // حفظ البيانات عبر الـ Service
+    this.userService.saveUserData(this.username, this.intention);
+    localStorage.removeItem('sakeena_welcome_shown');
+    // الانتقال للصفحة التالية
+    this.route.navigate(['/goals']);
+  }
 
 }

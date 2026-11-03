@@ -1,1 +1,68 @@
-<p>goals works!</p>
+<!-- Modal Backdrop & Container -->
+@if (isModalOpen() && userName()) {
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+
+    <!-- نافذة المودال -->
+    <div dir="rtl"
+        class="relative w-full max-w-lg rounded-3xl bg-[#1b3329] border border-[#c29342]/40 text-white p-7 md:p-9 shadow-2xl overflow-hidden animate-scaleUp">
+
+        <!-- إضاءة خلفية هادئة -->
+        <div class="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-[#c29342]/15 blur-3xl pointer-events-none">
+        </div>
+        <div class="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-[#2d4e3f]/40 blur-3xl pointer-events-none">
+        </div>
+
+        <!-- زر إغلاق صغير أقصى اليسار -->
+        <button (click)="closeModal()"
+            class="absolute top-5 left-5 text-[#b8cbbf] hover:text-white hover:bg-white/10 w-8 h-8 rounded-full flex items-center justify-center transition-colors">
+            ✕
+        </button>
+
+        <!-- محتوى المودال -->
+        <div class="relative z-10 text-center flex flex-col items-center">
+
+            <!-- وسم ترحيبي ذهبي -->
+            <div
+                class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#c29342]/20 border border-[#c29342]/40 text-[#f5e6c8] text-xs font-medium mb-4">
+                <span>✨ بداية مباركة بإذن الله</span>
+            </div>
+
+            <!-- العنوان الرئيسي والترحيب بالاسم -->
+            <h2 class="text-2xl md:text-3xl font-bold text-[#fdfbf7] mb-2 leading-relaxed">
+                أهلاً بكِ في عامكِ الجديد، <br>
+                <span class="text-[#e2b765]">{{ userName() }}</span> 🌿
+            </h2>
+
+            <!-- النية والشعار داخل كارت صغير لطيف -->
+            @if (userIntention()) {
+            <div class="w-full my-5 p-4 rounded-2xl bg-white/5 border border-white/10">
+                <p class="text-xs text-[#a3b8ad] mb-1">نيتكِ وشعاركِ لهذا المسار</p>
+                <p class="text-base font-semibold text-[#f0f4f1] italic">
+                    "{{ userIntention() }}"
+                </p>
+            </div>
+            }
+
+            <!-- العبارة الملهمة -->
+            <p class="text-xs md:text-sm text-[#b8cbbf] leading-relaxed max-w-sm mb-6">
+                خطوة هادئة، وسعيٌ متزن، وفتحٌ من الله يملأ أيامكِ سكينة وبركة وتوفيقاً.
+            </p>
+
+            <!-- زر البدء الرئيسي -->
+            <button (click)="closeModal()"
+                class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-[#c29342] to-[#d4a853] hover:brightness-105 active:scale-[0.99] text-[#1a2f26] font-bold text-sm shadow-lg shadow-[#c29342]/20 transition-all">
+                ابدأي كتابة أهدافك الآن 📖
+            </button>
+
+        </div>
+    </div>
+</div>
+}
+
+<!-- المحتوى الأصلي لصفحة الأهداف يكمل هنا عادي -->
+<div class="p-6">
+    <!-- أهدافك، الكروت، الجداول... -->
+</div>
+<div class="p-4">
+    <!-- أهدافك، الكروت، الجداول... -->
+</div>
