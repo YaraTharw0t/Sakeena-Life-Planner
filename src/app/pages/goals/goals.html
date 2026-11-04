@@ -60,9 +60,77 @@
 }
 
 <!-- المحتوى الأصلي لصفحة الأهداف يكمل هنا عادي -->
-<div class="p-6">
-    <!-- أهدافك، الكروت، الجداول... -->
-</div>
-<div class="p-4">
-    <!-- أهدافك، الكروت، الجداول... -->
+<div class="cards">
+    <p class="heading">أهداف السنة</p>
+
+
+    <div class="cards-grid">
+        @for (cat of categories(); track cat.id) {
+        <div class="glow-card" (click)="openAddModal(cat)">
+            <div class="card-inner">
+
+                <div class="card-header">
+                    <span class="cat-title" [style.color]="cat.color">{{ cat.title }}</span>
+                    <span class="cat-icon">{{ cat.icon }}</span>
+                </div>
+
+                <div class="goals-container">
+                    @if (cat.goals.length === 0) {
+                    <div class="empty-state">
+                        اضغطي هنا لإضافة هدف جديد ✍️
+                    </div>
+                    } @else {
+                    <ul class="goals-list">
+                        @for (goal of cat.goals; track goal.id) {
+                        <li class="goal-item" [class.completed]="goal.completed" (click)="$event.stopPropagation()">
+
+                            <label class="checkbox-container">
+                                <input type="checkbox" [checked]="goal.completed" (change)="toggleGoal(goal)" />
+                                <span class="checkmark"></span>
+                                <span class="goal-text">{{ goal.text }}</span>
+                            </label>
+
+                            <button class="delete-btn" (click)="deleteGoal(cat, goal.id, $event)">✕</button>
+                        </li>
+                        }
+                    </ul>
+                    }
+                </div>
+
+                <div class="card-footer">
+                    <span class="add-hint">+ إضافة هدف جديد</span>
+                </div>
+
+            </div>
+        </div>
+        }
+    </div>
+
+    @if (isCardOpen()) {
+    <div class="modal-backdrop" (click)="closecard()">
+        <div class="modal-box" (click)="$event.stopPropagation()">
+
+            <div class="modal-header">
+                <div class="modal-title-wrapper">
+                    <span class="modal-icon">{{ selectedCategory()?.icon }}</span>
+                    <h3 [style.color]="selectedCategory()?.color">{{ selectedCategory()?.title }}</h3>
+                </div>
+                <button class="close-btn" (click)="closecard()">✕</button>
+            </div>
+
+            <p class="modal-subtitle">اكتبي هدفك الجديد بنية صادقة وخطة واضحة:</p>
+
+            <textarea [(ngModel)]="newGoalText" [placeholder]="selectedCategory()?.placeholder || 'اكتبي هدفك هنا...'"
+                rows="3" class="goal-textarea" (keydown.enter)="$event.preventDefault(); saveGoal()"></textarea>
+
+            <div class="modal-actions">
+                <button class="cancel-btn" (click)="closecard()">إلغاء</button>
+                <button class="save-btn" [style.background-color]="selectedCategory()?.color" (click)="saveGoal()">
+                    حفظ الهدف
+                </button>
+            </div>
+
+        </div>
+    </div>
+    }
 </div>

@@ -27,3 +27,326 @@
 .animate-scaleUp {
     animation: scaleUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+.cards {
+    margin-top: 20px;
+    background-color: rgba(255, 255, 255, 0.758);
+    width: 80%;
+    margin: 0 auto;
+    border-radius: 10px;
+    min-height: 100vh;
+    position: relative;
+    padding: 140px 30px 40px 30px;
+    box-sizing: border-box;
+}
+
+.heading {
+    font-size: 30px;
+    font-weight: 900;
+    color: #1c1917;
+    position: absolute;
+    top: 5%;
+    right: 40px;
+    margin: 0;
+    border-bottom: 3px dashed rgba(0, 0, 0, 0.35);
+    /* البوردر المنقط هنا بديل الـ div */
+}
+
+
+.cards-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 28px;
+    width: 100%;
+    justify-items: center;
+}
+
+@property --angle {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
+}
+
+.glow-card {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    height: 340px;
+    border-radius: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    background: transparent;
+}
+
+.glow-card::before,
+.glow-card::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 22px;
+    background: conic-gradient(from var(--angle),
+            transparent 60%,
+            rgba(16, 185, 129, 0.2) 75%,
+            #34d399 88%,
+            #059669 95%,
+            transparent 100%);
+    animation: spinLight 4s linear infinite;
+    z-index: 1;
+}
+
+.glow-card::after {
+    filter: blur(14px);
+    opacity: 0.35;
+    inset: -4px;
+}
+
+.glow-card .card-inner {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    background-color: #f7f4ee;
+    border-radius: 18px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    color: #292524;
+    text-align: right;
+    border: 1px solid rgba(214, 206, 194, 0.7);
+    box-sizing: border-box;
+    transition: background-color 0.3s ease;
+}
+
+.glow-card:hover::after {
+    opacity: 0.6;
+    filter: blur(20px);
+}
+
+.glow-card:hover .card-inner {
+    background-color: #ede8df;
+}
+
+@keyframes spinLight {
+    from {
+        --angle: 0deg;
+    }
+
+    to {
+        --angle: 360deg;
+    }
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    padding-bottom: 10px;
+}
+
+.cat-icon {
+    font-size: 20px;
+}
+
+.cat-title {
+    font-weight: 700;
+    font-size: 16px;
+}
+
+.goals-container {
+    flex: 1;
+    overflow-y: auto;
+    margin: 8px 0;
+    padding-left: 4px;
+}
+
+.empty-state {
+    border: 1px dashed #d6cec2;
+    padding: 18px 12px;
+    border-radius: 12px;
+    text-align: center;
+    color: #8c827a;
+    font-size: 13px;
+    margin-top: 20px;
+    background: rgba(255, 255, 255, 0.4);
+}
+
+.goals-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.goal-item {
+    background: rgba(255, 255, 255, 0.85);
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(214, 206, 194, 0.6);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+
+.goal-item.completed .goal-text {
+    text-decoration: line-through;
+    color: #a8a29e;
+}
+
+.checkbox-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    flex: 1;
+    font-size: 13.5px;
+}
+
+.checkbox-container input {
+    accent-color: #059669;
+    width: 17px;
+    height: 17px;
+    cursor: pointer;
+}
+
+.delete-btn {
+    background: transparent;
+    border: none;
+    color: #a8a29e;
+    cursor: pointer;
+    font-size: 14px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: color 0.2s ease;
+}
+
+.delete-btn:hover {
+    color: #ef4444;
+}
+
+.card-footer {
+    text-align: center;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(0, 0, 0, 0.08);
+}
+
+.add-hint {
+    font-size: 12.5px;
+    color: #059669;
+    font-weight: 600;
+}
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(28, 25, 23, 0.45);
+    backdrop-filter: blur(4px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-box {
+    background-color: #f7f4ee;
+    border: 1px solid rgba(214, 206, 194, 0.9);
+    border-radius: 20px;
+    width: 90%;
+    max-width: 460px;
+    padding: 24px;
+    box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.15);
+    text-align: right;
+    direction: rtl;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.modal-title-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.modal-title-wrapper h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.close-btn {
+    background: transparent;
+    border: none;
+    font-size: 18px;
+    color: #78716c;
+    cursor: pointer;
+}
+
+.modal-subtitle {
+    font-size: 13px;
+    color: #57534e;
+    margin: 0 0 14px 0;
+}
+
+.goal-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    background: #ffffff;
+    border: 1px solid rgba(214, 206, 194, 0.9);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14px;
+    color: #1c1917;
+    outline: none;
+    resize: none;
+    font-family: inherit;
+    transition: border-color 0.2s;
+}
+
+.goal-textarea:focus {
+    border-color: #059669;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.cancel-btn {
+    background: transparent;
+    border: 1px solid #d6cec2;
+    color: #57534e;
+    padding: 8px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.save-btn {
+    color: #ffffff;
+    border: none;
+    padding: 8px 22px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: opacity 0.2s;
+}
+
+.save-btn:hover {
+    opacity: 0.9;
+}

@@ -1,8 +1,10 @@
 <!-- From Uiverse.io by mymiamo -->
 <div class="menu sticky top-0 z-50 bg-[#2C4D35] w-full shadow-md">
     <ul>
-        <li>
-            {{currentDateText}}
+        <li class="flex items-center gap-2 ">
+            <img src="/LOGO.png" alt="">
+            <p class="capitalize"> sakeena life planner</p>
+
         </li>
         @if (!isCoverPage() && userName()) {
         <!-- الكبسولة مع تفعيل اتجاه RTL -->
@@ -28,9 +30,9 @@
 
         </div>
         }
-        <li class="flex items-center gap-2 ">
-            <p class="capitalize"> sakeena life planner</p>
-            <img src="/LOGO.png" alt="">
+
+        <li>
+            {{currentDateText}}
         </li>
     </ul>
 
