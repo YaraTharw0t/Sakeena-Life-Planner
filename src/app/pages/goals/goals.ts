@@ -1,5 +1,5 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
-import { PlannerUser } from '../../Services/planner-user';
+import { PlannerUser } from '../../Services/planner-user.service';
 import { GoalCategory, GoalItem } from '../../Models/goals-interface';
 import { FormsModule } from '@angular/forms';
 

@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { PlannerUser } from '../../Services/planner-user';
+import { PlannerUser } from '../../Services/planner-user.service';
 import { FormsModule } from '@angular/forms';
 
 @Component({

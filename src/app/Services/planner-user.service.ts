@@ -13,6 +13,7 @@ export class PlannerUser {
   userIntention = signal<string>(this.initialIntention);
   saveUserData(name: string, intention: string) {
     const trimmedName = name.trim();
+    // tirm  حذف  المسافات من البداية والنهايه
     const trimmedIntention = intention.trim();
 
     this.userName.set(trimmedName);

@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { PlannerUser } from '../../Services/planner-user';
+import { PlannerUser } from '../../Services/planner-user.service';
 import { filter, map } from 'rxjs';
 import { NavigationEnd, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';

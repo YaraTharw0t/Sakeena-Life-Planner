@@ -1,1 +1,70 @@
-<p>month-plan works!</p>
+<div class="calendar-container">
+    <!-- رأس التقويم والتنقل -->
+    <div class="calendar-header">
+        <div class="month-selector">
+            <button class="nav-btn" (click)="monthService.prevMonth()">&#10095;</button>
+            <h2>{{ monthService.currentMonthLabel() }}</h2>
+            <button class="nav-btn" (click)="monthService.nextMonth()">&#10094;</button>
+        </div>
+    </div>
+
+    <!-- أسماء أيام الأسبوع -->
+    <div class="weekdays-grid">
+        @for (dayName of weekDays; track dayName) {
+        <div class="weekday-cell">
+            {{ dayName }}
+        </div>
+        }
+    </div>
+
+    <!-- شبكة الأيام -->
+    <div class="days-grid">
+        @for (day of calendarDays(); track day.date.toISOString()) {
+        <div class="day-cell" [class.other-month]="!day.isCurrentMonth" [class.today]="day.isToday"
+            (click)="openDayEvents(day)">
+            @if (day.isCurrentMonth) {
+            <div class="day-number">
+                {{ day.dayNumber }}
+            </div>
+
+            <!-- المواعيد المسجلة في اليوم -->
+            <div class="events-preview">
+                @for (ev of day.events; track $index) {
+                <span class="event-badge">{{ ev }}</span>
+                }
+            </div>
+            }
+        </div>
+        }
+    </div>
+
+    <!-- Modal / نافذة سريعة لإضافة وحذف المواعيد -->
+    @if (selectedDay) {
+    <div class="event-modal-backdrop" (click)="selectedDay = null">
+        <div class="event-modal" (click)="$event.stopPropagation()">
+            <h3>مواعيد يوم {{ selectedDay.dayNumber }} {{ monthService.currentMonthLabel() }}</h3>
+
+            <div class="events-list">
+                @if (selectedDay.events.length === 0) {
+                <p class="empty-msg">لا توجد مواعيد مسجلة لهذا اليوم</p>
+                } @else {
+                @for (ev of selectedDay.events; track $index) {
+                <div class="event-item">
+                    <span class="event-text">• {{ ev }}</span>
+                    <button class="delete-btn" (click)="deleteEvent($index, $event)" title="حذف الموعد">✕</button>
+                </div>
+                }
+                }
+            </div>
+
+            <div class="add-event-box">
+                <input type="text" [(ngModel)]="newEventTitle" placeholder="أضف موعد أو مهمة..."
+                    (keyup.enter)="addEvent()" />
+                <button (click)="addEvent()">إضافة</button>
+            </div>
+
+            <button class="close-btn" (click)="selectedDay = null">إغلاق</button>
+        </div>
+    </div>
+    }
+</div>
