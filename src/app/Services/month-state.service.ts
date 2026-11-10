@@ -27,6 +27,7 @@ export class MonthStateService {
         ];
         return `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
     });
+    currentYear: any;
 
     // التنقل للشهر السابق
     prevMonth(): void {

@@ -1,1 +1,255 @@
-<p>habits works!</p>
+<div class="monthly-goals-wrapper" dir="rtl">
+
+    <!-- شريط التنقل بين الشهور -->
+    <header class="month-navigator">
+        <button type="button" (click)="monthstate.nextMonth()" class="nav-btn" aria-label="الشهر القادم">
+            <span>❮</span>
+        </button>
+
+        <div class="month-title">
+            <h2>{{ monthstate.currentMonthLabel() }}</h2>
+            <span class="subtitle">خطة ومراجعة الشهر</span>
+        </div>
+
+        <button type="button" (click)="monthstate.prevMonth()" class="nav-btn" aria-label="الشهر السابق">
+            <span>❯</span>
+        </button>
+    </header>
+
+    <!-- كارت متابعة الوزن -->
+    <section class="weight-tracker-card">
+        <div class="weight-label">
+            <span class="icon">⚖️</span>
+            <span class="text">متابعة الوزن</span>
+        </div>
+        <div class="weight-inputs">
+            <label>
+                <span>أول الشهر:</span>
+                <input type="number" step="0.1" [(ngModel)]="monthlyData().weightStart" (ngModelChange)="saveData()"
+                    placeholder="كجم" />
+            </label>
+            <label>
+                <span>آخر الشهر:</span>
+                <input type="number" step="0.1" [(ngModel)]="monthlyData().weightEnd" (ngModelChange)="saveData()"
+                    placeholder="كجم" />
+            </label>
+        </div>
+    </section>
+
+    <!-- شبكة الأركان الأربعة -->
+    <section class="pillars-grid">
+
+        <!-- الجانب الديني -->
+        <article class="pillar-box">
+            <div class="pillar-header">
+                <div class="pillar-title">
+                    <span class="icon">🕌</span>
+                    <h3>الجانب الديني</h3>
+                </div>
+                <span class="count-badge">{{ monthlyData().pillars.religious.length }}</span>
+            </div>
+            <div class="goals-content">
+                @for (g of monthlyData().pillars.religious; track g.id) {
+                <div class="goal-item">
+                    <label class="goal-check">
+                        <input type="checkbox" [checked]="g.completed" (change)="toggleGoal('religious', g.id)" />
+                        <span [class.completed]="g.completed">{{ g.title }}</span>
+                    </label>
+                    <button type="button" (click)="removeGoal('religious', g.id)" class="del-btn">✕</button>
+                </div>
+                }
+            </div>
+            <button type="button" class="add-goal-btn" (click)="openAddModal('religious')">
+                <span>+</span> أضف هدفاً...
+            </button>
+        </article>
+
+        <!-- الصحة واللياقة -->
+        <article class="pillar-box">
+            <div class="pillar-header">
+                <div class="pillar-title">
+                    <span class="icon">💪</span>
+                    <h3>الصحة واللياقة</h3>
+                </div>
+                <span class="count-badge">{{ monthlyData().pillars.healthFitness.length }}</span>
+            </div>
+            <div class="goals-content">
+                @for (g of monthlyData().pillars.healthFitness; track g.id) {
+                <div class="goal-item">
+                    <label class="goal-check">
+                        <input type="checkbox" [checked]="g.completed" (change)="toggleGoal('healthFitness', g.id)" />
+                        <span [class.completed]="g.completed">{{ g.title }}</span>
+                    </label>
+                    <button type="button" (click)="removeGoal('healthFitness', g.id)" class="del-btn">✕</button>
+                </div>
+                }
+            </div>
+            <button type="button" class="add-goal-btn" (click)="openAddModal('healthFitness')">
+                <span>+</span> أضف هدفاً...
+            </button>
+        </article>
+
+        <!-- الشغل والمذاكرة -->
+        <article class="pillar-box">
+            <div class="pillar-header">
+                <div class="pillar-title">
+                    <span class="icon">💻</span>
+                    <h3>الشغل والمذاكرة</h3>
+                </div>
+                <span class="count-badge">{{ monthlyData().pillars.learningCareer.length }}</span>
+            </div>
+            <div class="goals-content">
+                @for (g of monthlyData().pillars.learningCareer; track g.id) {
+                <div class="goal-item">
+                    <label class="goal-check">
+                        <input type="checkbox" [checked]="g.completed" (change)="toggleGoal('learningCareer', g.id)" />
+                        <span [class.completed]="g.completed">{{ g.title }}</span>
+                    </label>
+                    <button type="button" (click)="removeGoal('learningCareer', g.id)" class="del-btn">✕</button>
+                </div>
+                }
+            </div>
+            <button type="button" class="add-goal-btn" (click)="openAddModal('learningCareer')">
+                <span>+</span> أضف هدفاً...
+            </button>
+        </article>
+
+        <!-- الجانب الشخصي -->
+        <article class="pillar-box">
+            <div class="pillar-header">
+                <div class="pillar-title">
+                    <span class="icon">🌱</span>
+                    <h3>الجانب الشخصي</h3>
+                </div>
+                <span class="count-badge">{{ monthlyData().pillars.personalMindset.length }}</span>
+            </div>
+            <div class="goals-content">
+                @for (g of monthlyData().pillars.personalMindset; track g.id) {
+                <div class="goal-item">
+                    <label class="goal-check">
+                        <input type="checkbox" [checked]="g.completed" (change)="toggleGoal('personalMindset', g.id)" />
+                        <span [class.completed]="g.completed">{{ g.title }}</span>
+                    </label>
+                    <button type="button" (click)="removeGoal('personalMindset', g.id)" class="del-btn">✕</button>
+                </div>
+                }
+            </div>
+            <button type="button" class="add-goal-btn" (click)="openAddModal('personalMindset')">
+                <span>+</span> أضف هدفاً...
+            </button>
+        </article>
+
+    </section>
+
+    <!-- متتبع العادات اليومي -->
+    <section class="habit-tracker-section">
+        <div class="tracker-header">
+            <div class="title-quote">
+                <h3><span class="icon">📊</span> متتبع العادات اليومي (Habit Tracker)</h3>
+                <p class="quote">"التحول الحقيقي لا يصنعه الحماس العابر، بل الالتزام اليومي الذي تثبته في خانة بعد خانة"
+                </p>
+            </div>
+            <div class="add-habit-inline">
+                <input #newHabitInput (keyup.enter)="addHabit(newHabitInput)" placeholder="اسم عادة جديدة..." />
+                <button type="button" (click)="addHabit(newHabitInput)">إضافة عادة</button>
+            </div>
+        </div>
+
+        <div class="tracker-table-wrapper">
+            <table class="habit-table">
+                <thead>
+                    <tr>
+                        <th class="habit-name-col">العادة / النشاط</th>
+                        @for (day of daysArray(); track day) {
+                        <th class="day-col">{{ day }}</th>
+                        }
+                        <th class="action-col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (h of monthlyData().habits; track h.id; let hIndex = $index) {
+                    <tr>
+                        <td class="habit-name-cell">{{ h.name }}</td>
+                        @for (day of daysArray(); track day; let dIndex = $index) {
+                        <td class="day-cell">
+                            <input type="checkbox" [checked]="h.daysCompleted[dIndex]"
+                                (change)="toggleHabitDay(hIndex, dIndex)" />
+                        </td>
+                        }
+                        <td class="action-cell">
+                            <button type="button" (click)="removeHabit(hIndex)" class="del-btn">✕</button>
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- أسئلة التقييم ومراجعة الشهر -->
+    <section class="review-section">
+        <div class="review-header">
+            <div class="review-title">
+                <span class="icon">📝</span>
+                <div>
+                    <h3>مراجعة وتقييم الشهر</h3>
+                    <p>تفريغ صريح للنتائج واستخلاص الدروس</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="questions-grid">
+            <div class="question-field">
+                <label>إيه اللي اكتسبته واتعلمته في الشهر ده؟</label>
+                <textarea [(ngModel)]="monthlyData().review.gainedSkills" (ngModelChange)="saveData()" rows="3"
+                    placeholder="مهارات، أفكار، إدراك جديد..."></textarea>
+            </div>
+
+            <div class="question-field">
+                <label>إيه أكبر إنجازاتك اللي فخورة بيها الشهر ده؟</label>
+                <textarea [(ngModel)]="monthlyData().review.achievements" (ngModelChange)="saveData()" rows="3"
+                    placeholder="مشاريع منتهية، استمرارية، التزام..."></textarea>
+            </div>
+
+            <div class="question-field">
+                <label>إيه اللي كان المفروض يخلص ومنجزتيهوش؟</label>
+                <textarea [(ngModel)]="monthlyData().review.uncompleted" (ngModelChange)="saveData()" rows="3"
+                    placeholder="أهداف مؤجلة أو ناقصة..."></textarea>
+            </div>
+
+            <div class="question-field">
+                <label>إيه العائق أو السبب في عدم الإنجاز؟</label>
+                <textarea [(ngModel)]="monthlyData().review.obstacles" (ngModelChange)="saveData()" rows="3"
+                    placeholder="إدارة وقت، تسويف، ظروف طارئة..."></textarea>
+            </div>
+        </div>
+
+        <div class="question-field full-width">
+            <label>إيه شعورك العام تجاه الشهر ده ومستوى رضاكِ عن نفسك؟</label>
+            <textarea [(ngModel)]="monthlyData().review.feelingsAndReflection" (ngModelChange)="saveData()" rows="2"
+                placeholder="كلمتين صريحتين تلخص حالتك النفسية مع نهاية الشهر..."></textarea>
+        </div>
+    </section>
+
+    <!-- مودال إضافة هدف -->
+    @if (isModalOpen()) {
+    <div class="modal-backdrop" (click)="closeModal()">
+        <div class="modal-card" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+                <h4>إضافة هدف جديد</h4>
+                <button type="button" class="close-x" (click)="closeModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <label>اسم الهدف أو المهمة:</label>
+                <input type="text" [ngModel]="modalGoalTitle()" (ngModelChange)="modalGoalTitle.set($event)"
+                    (keyup.enter)="confirmAddGoal()" placeholder="اكتبي هدفك للشهر ده..." autofocus />
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" (click)="closeModal()">إلغاء</button>
+                <button type="button" class="btn-save" (click)="confirmAddGoal()">حفظ الهدف</button>
+            </div>
+        </div>
+    </div>
+    }
+
+</div>
