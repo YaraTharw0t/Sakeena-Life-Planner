@@ -1,0 +1,403 @@
+/* الحاوية الأساسية */
+.budget-container {
+    max-width: 1050px;
+    margin: 0 auto;
+    padding: 1.5rem;
+    direction: rtl;
+    font-family: inherit;
+}
+
+/* شريط التنقل بين الشهور */
+.budget-container .header-section {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 2rem;
+}
+
+.budget-container .month-selector-bar {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 0.8rem 2rem;
+    border-radius: 20px;
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#ffffff, #ffffff) padding-box,
+        linear-gradient(135deg, #264933, #a3b899, #d4a373, #264933) border-box;
+    background-size: 100% 100%, 300% 300%;
+    animation: moveGradientBorder 7s ease infinite;
+    box-shadow: 0 8px 20px -4px rgba(38, 73, 51, 0.08);
+}
+
+.budget-container .month-selector-bar .nav-btn {
+    background: #f4f7f5;
+    border: 1px solid rgba(38, 73, 51, 0.15);
+    color: #264933;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-size: 1.2rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s ease;
+}
+
+.budget-container .month-selector-bar .nav-btn:hover {
+    background: #264933;
+    color: #ffffff;
+    transform: scale(1.08);
+}
+
+.budget-container .month-selector-bar .current-month-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.budget-container .month-selector-bar .month-title {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #264933;
+    margin: 0;
+}
+
+.budget-container .month-selector-bar .month-badge {
+    font-size: 0.8rem;
+    color: #64748b;
+    font-family: monospace;
+    background: #f1f5f3;
+    padding: 0.15rem 0.6rem;
+    border-radius: 10px;
+}
+
+/* شبكة كروت النظرة العامة */
+.budget-container .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+}
+
+.budget-container .overview-grid .card {
+    position: relative;
+    padding: 1.4rem;
+    border-radius: 18px;
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#ffffff, #ffffff) padding-box,
+        linear-gradient(135deg, #264933, #a3b899, #d4a373, #264933) border-box;
+    background-size: 100% 100%, 300% 300%;
+    animation: moveGradientBorder 6s ease infinite;
+    box-shadow: 0 10px 25px -5px rgba(38, 73, 51, 0.06);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.budget-container .overview-grid .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px -6px rgba(38, 73, 51, 0.16);
+    animation-duration: 3s;
+}
+
+.budget-container .overview-grid .card .card-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #264933;
+    display: block;
+    margin-bottom: 0.75rem;
+    opacity: 0.9;
+}
+
+.budget-container .overview-grid .card .card-value {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #1e293b;
+}
+
+.budget-container .overview-grid .card .card-value small {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #64748b;
+}
+
+.budget-container .overview-grid .card .input-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: #f8faf9;
+    border: 1px solid rgba(38, 73, 51, 0.15);
+    border-radius: 12px;
+    padding: 0.3rem 0.75rem;
+    transition: border-color 0.2s ease;
+}
+
+.budget-container .overview-grid .card .input-wrapper:focus-within {
+    border-color: #264933;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(38, 73, 51, 0.1);
+}
+
+.budget-container .overview-grid .card .input-wrapper input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.budget-container .overview-grid .card .input-wrapper .currency {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #264933;
+}
+
+.budget-container .overview-grid .card.card-balance.negative .card-value {
+    color: #dc2626;
+}
+
+/* فورم إضافة المصروفات */
+.budget-container .add-expense-card {
+    padding: 1.5rem;
+    border-radius: 18px;
+    margin-bottom: 2rem;
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#ffffff, #ffffff) padding-box,
+        linear-gradient(135deg, #264933, #a3b899, #d4a373, #264933) border-box;
+    background-size: 100% 100%, 300% 300%;
+    animation: moveGradientBorder 8s ease infinite;
+    box-shadow: 0 10px 25px -5px rgba(38, 73, 51, 0.04);
+}
+
+.budget-container .add-expense-card h3 {
+    margin-top: 0;
+    margin-bottom: 1.2rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #264933;
+}
+
+.budget-container .add-expense-card .form-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1.5fr auto;
+    gap: 1rem;
+}
+
+.budget-container .add-expense-card .form-row input,
+.budget-container .add-expense-card .form-row select {
+    padding: 0.75rem 1rem;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    outline: none;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+}
+
+.budget-container .add-expense-card .form-row input:focus,
+.budget-container .add-expense-card .form-row select:focus {
+    border-color: #264933;
+    box-shadow: 0 0 0 3px rgba(38, 73, 51, 0.1);
+}
+
+.budget-container .add-expense-card .form-row button {
+    background: #264933;
+    color: #ffffff;
+    border: none;
+    padding: 0 2rem;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 1rem;
+    transition: all 0.25s ease;
+    box-shadow: 0 4px 12px rgba(38, 73, 51, 0.25);
+}
+
+.budget-container .add-expense-card .form-row button:hover {
+    background: #1c3625;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(38, 73, 51, 0.35);
+}
+
+/* جدول المعاملات */
+.budget-container .table-wrapper {
+    border-radius: 18px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#ffffff, #ffffff) padding-box,
+        linear-gradient(135deg, #264933, #a3b899, #d4a373, #264933) border-box;
+    background-size: 100% 100%, 300% 300%;
+    animation: moveGradientBorder 8s ease infinite;
+    box-shadow: 0 10px 25px -5px rgba(38, 73, 51, 0.04);
+}
+
+.budget-container .table-wrapper .expenses-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: right;
+}
+
+.budget-container .table-wrapper .expenses-table th {
+    background: #f4f7f5;
+    color: #264933;
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 1rem 1.25rem;
+    border-bottom: 1.5px solid rgba(38, 73, 51, 0.1);
+}
+
+.budget-container .table-wrapper .expenses-table td {
+    padding: 1.1rem 1.25rem;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+
+.budget-container .table-wrapper .expenses-table .amount {
+    font-weight: 700;
+    color: #1e293b;
+    font-size: 1.05rem;
+}
+
+/* البادجات وتأثير نبض اللمبة */
+.budget-container .table-wrapper .expenses-table .badge {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 30px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.budget-container .table-wrapper .expenses-table .badge::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    animation: lampGlow 1.8s infinite ease-in-out;
+}
+
+.budget-container .table-wrapper .expenses-table .badge.needs {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid rgba(29, 78, 216, 0.2);
+}
+
+.budget-container .table-wrapper .expenses-table .badge.needs::before {
+    background: #2563eb;
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7);
+}
+
+.budget-container .table-wrapper .expenses-table .badge.wants {
+    background: #fdf2f8;
+    color: #be185d;
+    border: 1px solid rgba(190, 24, 93, 0.2);
+}
+
+.budget-container .table-wrapper .expenses-table .badge.wants::before {
+    background: #db2777;
+    box-shadow: 0 0 0 0 rgba(219, 39, 119, 0.7);
+}
+
+.budget-container .table-wrapper .expenses-table .badge.savings {
+    background: #edf5f0;
+    color: #264933;
+    border: 1px solid rgba(38, 73, 51, 0.25);
+}
+
+.budget-container .table-wrapper .expenses-table .badge.savings::before {
+    background: #264933;
+    box-shadow: 0 0 0 0 rgba(38, 73, 51, 0.7);
+}
+
+@keyframes lampGlow {
+    0% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(38, 73, 51, 0.6);
+    }
+
+    70% {
+        transform: scale(1.1);
+        box-shadow: 0 0 0 6px rgba(38, 73, 51, 0);
+    }
+
+    100% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(38, 73, 51, 0);
+    }
+}
+
+.budget-container .table-wrapper .expenses-table .btn-delete {
+    background: #fee2e2;
+    color: #ef4444;
+    border: none;
+    padding: 0.35rem 0.8rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.budget-container .table-wrapper .expenses-table .btn-delete:hover {
+    background: #ef4444;
+    color: #ffffff;
+}
+
+.budget-container .table-wrapper .expenses-table .empty-state {
+    text-align: center;
+    color: #64748b;
+    padding: 3rem 1rem;
+    font-size: 1rem;
+}
+
+/* تذييل الجدول */
+.budget-container .table-wrapper .expenses-table tfoot .total-row {
+    background-color: #fcfdfd;
+    font-weight: 700;
+    border-top: 2px solid rgba(38, 73, 51, 0.15);
+}
+
+.budget-container .table-wrapper .expenses-table tfoot td {
+    padding: 1.2rem 1.25rem;
+}
+
+.budget-container .table-wrapper .expenses-table tfoot .total-label {
+    color: #264933;
+    font-size: 1rem;
+}
+
+.budget-container .table-wrapper .expenses-table tfoot .sub-breakdown {
+    font-size: 0.8rem;
+    color: #64748b;
+    font-weight: 500;
+    margin-right: 0.75rem;
+}
+
+.budget-container .table-wrapper .expenses-table tfoot .total-amount {
+    color: #dc2626;
+    font-size: 1.2rem;
+    font-weight: 800;
+}
+
+/* أنيميشن تدفق ألوان البوردر الجرادينت */
+@keyframes moveGradientBorder {
+    0% {
+        background-position: 0% 50%, 0% 50%;
+    }
+
+    50% {
+        background-position: 0% 50%, 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%, 0% 50%;
+    }
+}

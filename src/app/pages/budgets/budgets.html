@@ -1,1 +1,116 @@
-<p>budgets works!</p>
+<div class="budget-container">
+    <!-- شريط الشهر من السيرفيس الأصلية مباشرة -->
+    <header class="header-section">
+        <div class="month-selector-bar">
+            <button class="nav-btn" (click)="monthState.prevMonth()" title="الشهر السابق">&#8594;</button>
+            <div class="current-month-display">
+                <h2 class="month-title">مصروفات {{ monthState.currentMonthLabel() }}</h2>
+                <span class="month-badge">{{ monthState.currentMonthKey() }}</span>
+            </div>
+            <button class="nav-btn" (click)="monthState.nextMonth()" title="الشهر القادم">&#8592;</button>
+        </div>
+    </header>
+
+    <!-- كروت النظرة العامة -->
+    <section class="overview-grid">
+        <div class="card card-income">
+            <span class="card-label">إجمالي الدخل المتاح</span>
+            <div class="input-wrapper">
+                <input type="number" [ngModel]="totalIncome()" (ngModelChange)="setTotalIncome(+$event)"
+                    placeholder="0.00" />
+                <span class="currency">ج.م</span>
+            </div>
+        </div>
+
+        <div class="card card-savings">
+            <span class="card-label">المخصص للتحويش</span>
+            <div class="input-wrapper">
+                <input type="number" [ngModel]="allocatedSavings()" (ngModelChange)="setAllocatedSavings(+$event)"
+                    placeholder="0.00" />
+                <span class="currency">ج.م</span>
+            </div>
+        </div>
+
+        <div class="card card-balance" [class.negative]="remainingBalance() < 0">
+            <span class="card-label">المتبقي للصرف</span>
+            <div class="card-value">{{ remainingBalance() }} <small>ج.م</small></div>
+        </div>
+    </section>
+
+    <!-- فورم تسجيل بند المصروفات -->
+    <section class="add-expense-card">
+        <h3>تسجيل بند مصروفات</h3>
+        <form (ngSubmit)="addExpense()" class="form-row">
+            <input type="text" [(ngModel)]="newTitle" name="title" placeholder="اسم الحاجة (مثلاً: بن قهوة، اشتراك..)"
+                required />
+
+            <input type="number" [(ngModel)]="newAmount" name="amount" placeholder="السعر" required />
+
+            <select [(ngModel)]="newCategory" name="category">
+                <option value="needs">ضروريات (يتصرف عادي)</option>
+                <option value="wants">رفاهيات</option>
+                <option value="savings">إيداع تحويش</option>
+            </select>
+
+            <button type="submit">إضافة</button>
+        </form>
+    </section>
+
+    <!-- جدول المعاملات -->
+    <section class="table-wrapper">
+        <table class="expenses-table">
+            <thead>
+                <tr>
+                    <th>التاريخ</th>
+                    <th>البند</th>
+                    <th>التصنيف</th>
+                    <th>السعر</th>
+                    <th>إجراء</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (item of expenses(); track item.id) {
+                <tr>
+                    <td>{{ item.date }}</td>
+                    <td>{{ item.title }}</td>
+                    <td>
+                        <span class="badge" [class]="item.category">
+                            @switch (item.category) {
+                            @case ('needs') { ضروريات }
+                            @case ('wants') { رفاهيات }
+                            @case ('savings') { تحويش }
+                            }
+                        </span>
+                    </td>
+                    <td class="amount">{{ item.amount }} ج.م</td>
+                    <td>
+                        <button class="btn-delete" (click)="deleteExpense(item.id)">حذف</button>
+                    </td>
+                </tr>
+                } @empty {
+                <tr>
+                    <td colspan="5" class="empty-state">
+                        لسه مسجلتيش أي مصاريف لشهر {{ monthState.currentMonthLabel() }} ✨
+                    </td>
+                </tr>
+                }
+            </tbody>
+
+            <!-- إجمالي المصروفات في تذييل الجدول -->
+            @if (expenses().length > 0) {
+            <tfoot>
+                <tr class="total-row">
+                    <td colspan="3" class="total-label">
+                        إجمالي مصروفات {{ monthState.currentMonthLabel() }}
+                        <span class="sub-breakdown">
+                            (ضروريات: {{ spentNeeds() }} ج.م | رفاهيات: {{ spentWants() }} ج.م)
+                        </span>
+                    </td>
+                    <td class="total-amount">{{ totalSpent() }} ج.م</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+            }
+        </table>
+    </section>
+</div>
