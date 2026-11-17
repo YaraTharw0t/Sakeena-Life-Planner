@@ -1,11 +1,188 @@
-import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { WeeklyPlannerService } from '../../Services/weekly-planner.service';
+import { MonthStateService } from '../../Services/month-state.service';
+import { AlarmType, PlannerTask, PrayerSlot, TaskPriority, WeekGroup } from '../../Models/weekly-planner';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-weekly-planner',
-  imports: [],
+  imports: [CommonModule, FormsModule],
   templateUrl: './weekly-planner.html',
   styleUrl: './weekly-planner.css',
 })
 export class WeeklyPlanner {
+  planner = inject(WeeklyPlannerService);
+  monthState = inject(MonthStateService);
+  isTimerExpanded = signal<boolean>(false);
+  selectedWeekNumber = signal<number>(1);
+  todayStr = this.planner.formatDate(new Date());
 
+  // التحكم في الـ Modal بتاع اليوم
+  isDayModalOpen = signal<boolean>(false);
+  selectedDateStr = signal<string>(this.todayStr);
+
+  // التحكم في لوحة تخصيص مدد التايمر والبريك
+  isTimerSettingsOpen = signal<boolean>(false);
+  editFocusMins = 25;
+  editShortBreakMins = 5;
+  editLongBreakMins = 15;
+
+  // بيانات إضافة مهمة جديدة
+  newTaskTitle = '';
+  newTaskSlot: PrayerSlot = 'fajr';
+  newTaskPriority: TaskPriority = 'medium';
+  newTaskAlarmType: AlarmType = 'none';
+  newTaskAlarmTime = '09:00';
+
+  readonly prayerSections: { key: PrayerSlot; label: string; icon: string }[] = [
+    { key: 'fajr', label: 'بعد الفجر', icon: '🌅' },
+    { key: 'dhuhr', label: 'بعد الظهر', icon: '☀️' },
+    { key: 'asr', label: 'بعد العصر', icon: '🌤️' },
+    { key: 'maghrib', label: 'بعد المغرب', icon: '🌇' },
+    { key: 'isha', label: 'بعد العشاء', icon: '🌙' }
+  ];
+
+  constructor() {
+    effect(() => {
+      const current = this.monthState.currentDate();
+      const now = new Date();
+      if (current.getFullYear() === now.getFullYear() && current.getMonth() === now.getMonth()) {
+        const weekIndex = Math.ceil(now.getDate() / 7);
+        this.selectedWeekNumber.set(weekIndex);
+      } else {
+        this.selectedWeekNumber.set(1);
+      }
+    }, { allowSignalWrites: true });
+  }
+
+  monthWeeks = computed<WeekGroup[]>(() => {
+    const current = this.monthState.currentDate();
+    const year = current.getFullYear();
+    const month = current.getMonth();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const dayNames = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+    const weeks: WeekGroup[] = [];
+    let currentWeek: WeekGroup = { weekNumber: 1, label: 'الأسبوع 1', days: [] };
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateObj = new Date(year, month, day);
+      const dateStr = this.planner.formatDate(dateObj);
+
+      currentWeek.days.push({
+        dateStr,
+        dayName: dayNames[dateObj.getDay()],
+        dayNumber: day,
+        isToday: dateStr === this.todayStr
+      });
+
+      if (currentWeek.days.length === 7 || day === daysInMonth) {
+        weeks.push(currentWeek);
+        currentWeek = {
+          weekNumber: weeks.length + 1,
+          label: `الأسبوع ${weeks.length + 1}`,
+          days: []
+        };
+      }
+    }
+
+    return weeks;
+  });
+
+  currentWeekDays = computed(() => {
+    const weeks = this.monthWeeks();
+    return weeks.find(w => w.weekNumber === this.selectedWeekNumber())?.days || weeks[0]?.days || [];
+  });
+
+  selectedDateArabicLabel = computed(() => {
+    const [y, m, d] = this.selectedDateStr().split('-').map(Number);
+    const dateObj = new Date(y, m - 1, d);
+    const dayNames = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const monthNames = [
+      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+    ];
+    return `${dayNames[dateObj.getDay()]}، ${d} ${monthNames[m - 1]} ${y}`;
+  });
+
+  selectedDayTasks = computed(() => {
+    return this.planner.tasks().filter(t => t.date === this.selectedDateStr());
+  });
+
+  selectedDayProgress = computed(() => {
+    const list = this.selectedDayTasks();
+    if (list.length === 0) return 0;
+    const completed = list.filter(t => t.completed).length;
+    return Math.round((completed / list.length) * 100);
+  });
+
+  activeTask = computed(() => {
+    const id = this.planner.activeTaskId();
+    if (!id) return null;
+    return this.planner.tasks().find(t => t.id === id) || null;
+  });
+
+  openTimerSettings(): void {
+    this.editFocusMins = this.planner.focusMinutes();
+    this.editShortBreakMins = this.planner.shortBreakMinutes();
+    this.editLongBreakMins = this.planner.longBreakMinutes();
+    this.isTimerSettingsOpen.set(!this.isTimerSettingsOpen());
+  }
+
+  saveTimerSettings(): void {
+    this.planner.updateModeDurations(
+      this.editFocusMins,
+      this.editShortBreakMins,
+      this.editLongBreakMins
+    );
+    this.isTimerSettingsOpen.set(false);
+  }
+
+  openDayModal(dateStr: string): void {
+    this.selectedDateStr.set(dateStr);
+    this.planner.ensureCoreHabitsForDate(dateStr);
+    this.isDayModalOpen.set(true);
+  }
+
+  closeDayModal(): void {
+    this.isDayModalOpen.set(false);
+  }
+
+  getTasksForSlot(slot: PrayerSlot): PlannerTask[] {
+    const slotTasks = this.selectedDayTasks().filter(t => t.timeSlot === slot);
+    const custom = slotTasks.filter(t => !t.isCoreHabit);
+    const core = slotTasks.filter(t => t.isCoreHabit);
+    return [...core, ...custom];
+  }
+
+  getTasksForDay(dateStr: string): PlannerTask[] {
+    return this.planner.tasks().filter(t => t.date === dateStr);
+  }
+
+  getDayProgress(dateStr: string): number {
+    const list = this.getTasksForDay(dateStr);
+    if (list.length === 0) return 0;
+    const completed = list.filter(t => t.completed).length;
+    return Math.round((completed / list.length) * 100);
+  }
+
+  createTask(): void {
+    if (!this.newTaskTitle.trim()) return;
+
+    this.planner.addTask(
+      this.newTaskTitle,
+      this.selectedDateStr(),
+      this.newTaskSlot,
+      this.newTaskPriority,
+      {
+        type: this.newTaskAlarmType,
+        time: this.newTaskAlarmType !== 'none' ? this.newTaskAlarmTime : undefined,
+        isAcknowledged: false,
+        snoozeCount: 0
+      }
+    );
+
+    this.newTaskTitle = '';
+  }
 }

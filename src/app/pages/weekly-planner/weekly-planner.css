@@ -1,0 +1,55 @@
+/* إخفاء أسهم المتصفح الافتراضية في خانة الدقائق */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* ========================================================
+   استجابة المخطط الأسبوعي ومؤقت البومودورو للموبايل
+   ======================================================== */
+@media (max-width: 768px) {
+    /* أزرار الأسابيع قابلة للتمرير الأفقي السلس */
+    .week-buttons-container {
+        display: flex;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+        gap: 6px;
+        width: 100%;
+        scrollbar-width: none;
+    }
+
+    .week-buttons-container::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* تحسين مساحة الضغط للمهام ومربعات الاختيار */
+    input[type='checkbox'] {
+        width: 20px;
+        height: 20px;
+        min-width: 20px;
+        cursor: pointer;
+    }
+
+    /* مدخلات المودال مريحة للمس */
+    .day-modal-form input,
+    .day-modal-form select,
+    .day-modal-form button {
+        min-height: 42px;
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 400px) {
+    /* ضبط التايمر للشاشات شديدة الصغر */
+    .pomodoro-circle-wrapper {
+        width: 210px !important;
+        height: 210px !important;
+    }
+
+    .pomodoro-circle-wrapper .text-4xl,
+    .pomodoro-circle-wrapper .text-5xl {
+        font-size: 2.1rem !important;
+    }
+}

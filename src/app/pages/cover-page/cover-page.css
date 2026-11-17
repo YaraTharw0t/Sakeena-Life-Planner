@@ -138,7 +138,90 @@ span {
 
 }
 
-about a:active {
+.about a:active {
     transform: translateY(0);
     box-shadow: 0 2px 8px 0 rgba(182, 135, 61, 0.3);
+}
+
+/* ========================================================
+   استجابة صفحة الغلاف للشاشات الصغيرة والموبايل (Cover Page Responsive)
+   ======================================================== */
+@media (max-width: 768px) {
+    section {
+        width: 95%;
+        padding: 16px 0;
+        min-height: auto;
+    }
+
+    .container {
+        width: 100%;
+        min-height: auto;
+        padding: 24px 16px;
+    }
+
+    .container div img {
+        width: 80px;
+        margin-top: 10px;
+    }
+
+    .about {
+        gap: 16px;
+    }
+
+    .about h1 {
+        font-size: 1.6rem;
+        text-align: center;
+    }
+
+    .about p {
+        font-size: 0.88rem;
+        text-align: center;
+        padding: 0 8px;
+        line-height: 1.6;
+    }
+
+    .about span {
+        width: auto;
+        min-width: 60%;
+        padding: 8px 16px;
+        font-size: 0.85rem;
+    }
+
+    .card {
+        width: 90%;
+        padding: 16px 14px;
+        gap: 8px;
+    }
+
+    .input {
+        padding: 0.85rem;
+        font-size: 14px;
+    }
+
+    .about a {
+        width: 80%;
+        padding: 12px 20px;
+        font-size: 1rem;
+        margin-bottom: 24px;
+        min-height: 44px;
+        align-items: center;
+    }
+}
+
+@media (max-width: 480px) {
+    section {
+        width: 98%;
+    }
+
+    .container {
+        padding: 20px 10px;
+    }
+
+    .card {
+        width: 96%;
+    }
+
+    .about a {
+        width: 85%;
+    }
 }

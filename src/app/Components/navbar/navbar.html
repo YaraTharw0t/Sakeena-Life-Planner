@@ -1,15 +1,38 @@
-<!-- From Uiverse.io by mymiamo -->
-<div class="menu sticky top-0 z-50 bg-[#2C4D35] w-full shadow-md">
-    <ul>
-        <li class="flex items-center gap-2 ">
-            <img src="/LOGO.png" alt="">
-            <p class="capitalize"> sakeena life planner</p>
+<!-- زر الهامبرجر العائم في الموبايل -->
+<div class="mobile-nav-bar" dir="rtl">
+    <button type="button" (click)="toggleMobileMenu()" class="mobile-hamburger-btn"
+        [class.active]="isMobileMenuOpen()"
+        [attr.aria-label]="isMobileMenuOpen() ? 'إغلاق القائمة' : 'فتح القائمة'"
+        [title]="isMobileMenuOpen() ? 'إغلاق القائمة' : 'فتح القائمة'">
+        @if (!isMobileMenuOpen()) {
+        <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+        } @else {
+        <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+        }
+    </button>
+</div>
 
+<!-- خلفية شفافة تغلق القائمة عند النقر خارجها في الموبايل -->
+@if (isMobileMenuOpen()) {
+<div class="mobile-menu-backdrop" (click)="closeMobileMenu()"></div>
+}
+
+<!-- شريط النافبار الأصلي (دائم الظهور في سطح المكتب، وقائمة منسدلة عند الطلب في الموبايل) -->
+<div class="menu sticky top-0 z-50 bg-[#2C4D35] w-full shadow-md" [class.mobile-open]="isMobileMenuOpen()">
+    <ul>
+        <li class="brand-item flex items-center gap-2">
+            <img src="/LOGO.png" alt="Sakeena Logo">
+            <p class="capitalize"> sakeena life planner</p>
         </li>
+
         @if (!isCoverPage() && userName()) {
         <!-- الكبسولة مع تفعيل اتجاه RTL -->
         <div dir="rtl"
-            class="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#f4f7f4] border border-[#e2eae2] shadow-sm">
+            class="navbar-user-capsule flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#f4f7f4] border border-[#e2eae2] shadow-sm">
 
             <!-- 1. الدائرة بحرف الاسم على اليمين أولاً -->
             <div
@@ -31,12 +54,8 @@
         </div>
         }
 
-        <li>
+        <li class="date-item">
             {{currentDateText}}
         </li>
     </ul>
-
-
-
-
 </div>

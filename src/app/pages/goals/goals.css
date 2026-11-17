@@ -350,3 +350,65 @@
 .save-btn:hover {
     opacity: 0.9;
 }
+
+/* ========================================================
+   استجابة صفحة الأهداف للشاشات الصغيرة والموبايل (Goals Responsive)
+   ======================================================== */
+@media (max-width: 768px) {
+    .cards {
+        width: 95%;
+        padding: 90px 16px 30px;
+        margin: 10px auto;
+        min-height: auto;
+    }
+
+    .heading {
+        font-size: 24px;
+        right: 20px;
+        top: 24px;
+    }
+
+    .cards-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .glow-card {
+        max-width: 100%;
+        height: auto;
+        min-height: 260px;
+    }
+
+    .glow-card .card-inner {
+        height: auto;
+        min-height: 260px;
+        padding: 16px;
+    }
+
+    .modal-box {
+        width: 94%;
+        padding: 18px 16px;
+        max-width: 100%;
+    }
+
+    .checkbox-container {
+        min-height: 38px;
+    }
+}
+
+@media (max-width: 480px) {
+    .cards {
+        width: 98%;
+        padding: 80px 10px 24px;
+    }
+
+    .heading {
+        font-size: 20px;
+        right: 14px;
+        top: 20px;
+    }
+
+    .modal-box {
+        padding: 16px 12px;
+    }
+}

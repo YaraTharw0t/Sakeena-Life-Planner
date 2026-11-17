@@ -11,13 +11,42 @@ import { toSignal } from '@angular/core/rxjs-interop';
   styleUrl: './navbar.css',
 })
 export class Navbar implements OnInit {
-
-
-
   currentDateText: string = '';
-  ngOnInit(): void {
-    this.formatCurrentDate()
 
+  // حالة فتح/إغلاق قائمة الموبايل المنسدلة
+  isMobileMenuOpen = signal<boolean>(false);
+
+  private userService = inject(PlannerUser);
+  private route = inject(Router);
+
+  // قراءة الاسم من السيرفس كـ Signal
+  userName = this.userService.userName;
+
+  isCoverPage = toSignal(
+    this.route.events.pipe(
+      filter(event => event instanceof NavigationEnd),
+      map((event: any) => event.urlAfterRedirects === '/' || event.urlAfterRedirects === '/cover')
+    ),
+    { initialValue: this.route.url === '/' || this.route.url === '/cover' }
+  );
+
+  ngOnInit(): void {
+    this.formatCurrentDate();
+
+    // إغلاق قائمة الموبايل تلقائياً بمجرد التنقل لأي مسار آخر
+    this.route.events.pipe(
+      filter(event => event instanceof NavigationEnd)
+    ).subscribe(() => {
+      this.isMobileMenuOpen.set(false);
+    });
+  }
+
+  toggleMobileMenu(): void {
+    this.isMobileMenuOpen.update(open => !open);
+  }
+
+  closeMobileMenu(): void {
+    this.isMobileMenuOpen.set(false);
   }
 
   formatCurrentDate(): void {
@@ -37,28 +66,4 @@ export class Navbar implements OnInit {
     const gregorianYear = gregorianYearFormatter.format(today);
     this.currentDateText = `${hijriDate}  | ${gregorianYear} م`;
   }
-
-
-  private userService = inject(PlannerUser);
-
-  private route = inject(Router)
-
-  // قراءة الاسم من السيرفس كـ Signal
-  userName = this.userService.userName;
-
-
-  isCoverPage = toSignal(
-    this.route.events.pipe(
-      filter(event => event instanceof NavigationEnd),
-      map((event: any) => event.urlAfterRedirects === '/' || event.urlAfterRedirects === '/cover')
-    ),
-    { initialValue: this.route.url === '/' || this.route.url === '/cover' }
-  );
 }
-
-
-
-
-
-
-

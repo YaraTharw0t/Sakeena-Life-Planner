@@ -1,10 +1,10 @@
-<div dir="rtl" class="fixed right-6 top-28 z-50 flex flex-col items-center transition-all duration-300 ease-in-out"
+<div dir="rtl" class="sidebar-wrapper fixed right-6 top-28 z-50 flex flex-col items-center transition-all duration-300 ease-in-out"
     [class.w-52]="isExpanded" [class.w-16]="!isExpanded">
     <nav
-        class="w-full ease-in-out duration-300 rounded-2xl bg-white border border-stone-200 shadow-sm shadow-stone-300/40 p-2 space-y-1.5 overflow-hidden">
+        class="sidebar-nav w-full ease-in-out duration-300 rounded-2xl bg-white border border-stone-200 shadow-sm shadow-stone-300/40 p-2 space-y-1.5 overflow-hidden">
         <!-- زر فتح وإغلاق السايد بار -->
         <button type="button" (click)="toggleSidebar()"
-            class="w-full h-10 flex items-center justify-center text-stone-500 hover:text-stone-800 hover:bg-stone-100 rounded-xl transition-colors mb-1"
+            class="sidebar-toggle-btn w-full h-10 flex items-center justify-center text-stone-500 hover:text-stone-800 hover:bg-stone-100 rounded-xl transition-colors mb-1"
             [title]="isExpanded ? 'تصغير القائمة' : 'توسيع القائمة'">
             <svg class="w-5 h-5 transition-transform duration-300" [class.rotate-180]="isExpanded" viewBox="0 0 24 24"
                 fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -14,13 +14,14 @@
 
         <!-- 1. الغلاف والهوية -->
         <a routerLink="/cover" routerLinkActive="bg-[#ede8df] text-stone-900 shadow-sm border-stone-200"
-            class="relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50">
+            class="sidebar-link relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50"
+            title="الغلاف والهوية">
             <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
                 <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
                 <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
             </svg>
-            <span class="text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
+            <span class="sidebar-link-text text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
                 [class.opacity-100]="isExpanded" [class.hidden]="!isExpanded">
                 الغلاف والهوية
             </span>
@@ -28,14 +29,15 @@
 
         <!-- 2. أهداف السنة -->
         <a routerLink="/goals" routerLinkActive="bg-[#ede8df] text-stone-900 shadow-sm border-stone-200"
-            class="relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50">
+            class="sidebar-link relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50"
+            title="أهداف السنة">
             <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"></circle>
                 <circle cx="12" cy="12" r="6"></circle>
                 <circle cx="12" cy="12" r="2"></circle>
             </svg>
-            <span class="text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
+            <span class="sidebar-link-text text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
                 [class.opacity-100]="isExpanded" [class.hidden]="!isExpanded">
                 أهداف السنة
             </span>
@@ -43,14 +45,15 @@
 
         <!-- 3. لوحة الرؤية -->
         <a routerLink="/vision" routerLinkActive="bg-[#ede8df] text-stone-900 shadow-sm border-stone-200"
-            class="relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50">
+            class="sidebar-link relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50"
+            title="لوحة الرؤية">
             <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
                 <rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect>
                 <circle cx="9" cy="9" r="2"></circle>
                 <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
             </svg>
-            <span class="text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
+            <span class="sidebar-link-text text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
                 [class.opacity-100]="isExpanded" [class.hidden]="!isExpanded">
                 لوحة الرؤية
             </span>
@@ -58,7 +61,8 @@
 
         <!-- 4. نظرة السنة -->
         <a routerLink="/year-view" routerLinkActive="bg-[#ede8df] text-stone-900 shadow-sm border-stone-200"
-            class="relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50">
+            class="sidebar-link relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50"
+            title="نظرة السنة">
             <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
                 <rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect>
@@ -66,7 +70,7 @@
                 <line x1="8" x2="8" y1="2" y2="6"></line>
                 <line x1="3" x2="21" y1="10" y2="10"></line>
             </svg>
-            <span class="text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
+            <span class="sidebar-link-text text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
                 [class.opacity-100]="isExpanded" [class.hidden]="!isExpanded">
                 نظرة السنة
             </span>
@@ -74,7 +78,8 @@
 
         <!-- 5. تخطيط الشهر -->
         <a routerLink="/month-plan" routerLinkActive="bg-[#ede8df] text-stone-900 shadow-sm border-stone-200"
-            class="relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50">
+            class="sidebar-link relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50"
+            title="تخطيط الشهر">
             <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
                 <rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect>
@@ -82,15 +87,16 @@
                 <line x1="8" x2="8" y1="2" y2="6"></line>
                 <line x1="3" x2="21" y1="10" y2="10"></line>
             </svg>
-            <span class="text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
+            <span class="sidebar-link-text text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
                 [class.opacity-100]="isExpanded" [class.hidden]="!isExpanded">
                 تخطيط الشهر
             </span>
         </a>
 
-        <!-- 6. متتبع العادات والوزن -->
+        <!-- 6. أهداف الشهر -->
         <a routerLink="/habits" routerLinkActive="bg-[#ede8df] text-stone-900 shadow-sm border-stone-200"
-            class="relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50">
+            class="sidebar-link relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50"
+            title="أهداف الشهر">
             <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
@@ -98,7 +104,7 @@
                 <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
                 <path d="M8 16H3v5"></path>
             </svg>
-            <span class="text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
+            <span class="sidebar-link-text text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
                 [class.opacity-100]="isExpanded" [class.hidden]="!isExpanded">
                 أهداف الشهر
             </span>
@@ -106,7 +112,8 @@
 
         <!-- 7. ميزانية الشهر -->
         <a routerLink="/budgets" routerLinkActive="bg-[#ede8df] text-stone-900 shadow-sm border-stone-200"
-            class="relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50">
+            class="sidebar-link relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50"
+            title="ميزانية الشهر">
             <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
                 <path
@@ -114,7 +121,7 @@
                 </path>
                 <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path>
             </svg>
-            <span class="text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
+            <span class="sidebar-link-text text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
                 [class.opacity-100]="isExpanded" [class.hidden]="!isExpanded">
                 ميزانية الشهر
             </span>
@@ -122,7 +129,8 @@
 
         <!-- 8. التخطيط الأسبوعي واليومي -->
         <a routerLink="/weekly-planner" routerLinkActive="bg-[#ede8df] text-stone-900 shadow-sm border-stone-200"
-            class="relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50">
+            class="sidebar-link relative w-full h-12 px-3 ease-in-out duration-200 border border-transparent flex items-center gap-3 text-stone-600 rounded-xl cursor-pointer hover:bg-stone-50"
+            title="التخطيط اليومي">
             <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
                 <rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect>
@@ -130,7 +138,7 @@
                 <line x1="8" x2="8" y1="2" y2="6"></line>
                 <line x1="3" x2="21" y1="10" y2="10"></line>
             </svg>
-            <span class="text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
+            <span class="sidebar-link-text text-sm font-semibold select-none whitespace-nowrap transition-opacity duration-200"
                 [class.opacity-100]="isExpanded" [class.hidden]="!isExpanded">
                 التخطيط اليومي
             </span>

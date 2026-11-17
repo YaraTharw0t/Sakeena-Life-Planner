@@ -1,6 +1,108 @@
 .cards {
-
-
     width: 75%;
+}
 
+/* ========================================================
+   شريط التحكم في السنة المتطابق مع شريط الشهور
+   ======================================================== */
+.year-selector {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    background: #ffffff;
+    padding: 8px 18px;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+    border: 1px solid #e7e5e4;
+}
+
+.year-selector .year-display {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #2c3e35;
+    min-width: 70px;
+    text-align: center;
+}
+
+.year-selector .year-nav-btn {
+    background: #f4efe6;
+    border: none;
+    border-radius: 10px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 1rem;
+    color: #3b5344;
+    transition: all 0.2s ease;
+}
+
+.year-selector .year-nav-btn:hover {
+    background: #e2dad0;
+    transform: scale(1.05);
+}
+
+.current-year-reset-btn {
+    background: #2d6a4f;
+    color: #ffffff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 6px rgba(45, 106, 79, 0.15);
+    white-space: nowrap;
+}
+
+.current-year-reset-btn:hover {
+    background: #1b4332;
+    transform: scale(1.03);
+}
+
+/* ========================================================
+   استجابة صفحة نظرة العام للموبايل (Year View Responsive)
+   ======================================================== */
+@media (max-width: 768px) {
+    .cards {
+        width: 96% !important;
+        padding: 12px !important;
+        margin: 10px auto !important;
+    }
+
+    .year-nav-container {
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .year-selector {
+        padding: 6px 14px;
+        gap: 14px;
+    }
+
+    .year-selector .year-display {
+        font-size: 1.15rem;
+        min-width: 60px;
+    }
+}
+
+@media (max-width: 480px) {
+    .cards {
+        width: 98% !important;
+        padding: 8px !important;
+    }
+
+    .year-selector {
+        padding: 6px 10px;
+        gap: 10px;
+    }
+
+    .year-selector .year-nav-btn {
+        width: 32px;
+        height: 32px;
+    }
 }

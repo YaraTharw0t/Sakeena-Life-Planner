@@ -1,0 +1,16 @@
+main {
+    position: relative;
+    width: 100%;
+    min-height: calc(100vh - 70px);
+    overflow-x: hidden;
+}
+
+/* ========================================================
+   استجابة الشاشات الصغيرة والموبايل (Mobile & Tablet)
+   ======================================================== */
+@media (max-width: 768px) {
+    main {
+        padding-bottom: 85px;
+        overflow-x: hidden;
+    }
+}

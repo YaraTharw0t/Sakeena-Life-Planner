@@ -1,12 +1,10 @@
 /* From Uiverse.io by mymiamo */
 
-
 .menu {
     width: 90%;
     margin: 15px auto;
     padding: 12px 24px;
     border-radius: 20px;
-
 
     background: #ffffff;
 
@@ -26,10 +24,143 @@
     justify-content: space-between;
     align-items: center;
     padding: 0 2rem;
-
-
 }
 
 .menu ul li img {
     width: 60px;
+}
+
+/* افتراضياً يتم إخفاء أزرار الموبايل على الشاشات الكبيرة */
+.mobile-nav-bar,
+.mobile-menu-backdrop {
+    display: none;
+}
+
+/* ========================================================
+   استجابة شريط التنقل العلوي للموبايل (Mobile Hamburger Toggle)
+   ======================================================== */
+@media (max-width: 768px) {
+    /* زر الهامبرجر العائم في الزاوية العلوية */
+    .mobile-nav-bar {
+        display: flex;
+        position: fixed;
+        top: 14px;
+        right: 16px;
+        z-index: 60;
+        pointer-events: auto;
+    }
+
+    .mobile-hamburger-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: #2C4D35;
+        color: #ffffff;
+        border: 1.5px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 4px 14px rgba(44, 77, 53, 0.25);
+        cursor: pointer;
+        transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .mobile-hamburger-btn:hover {
+        background: #24422e;
+        transform: scale(1.04);
+    }
+
+    .mobile-hamburger-btn.active {
+        background: #ffffff;
+        color: #2C4D35;
+        border-color: #2C4D35;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    }
+
+    /* خلفية ضبابية لتسهيل الإغلاق عند النقر بالخارج */
+    .mobile-menu-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.35);
+        backdrop-filter: blur(2px);
+        z-index: 54;
+    }
+
+    /* إخفاء محتوى النافبار افتراضياً لتوفير المساحة الرأسية */
+    .menu {
+        display: none !important;
+    }
+
+    /* إظهار القائمة المنسدلة بسلاسة عند فتح زر الهامبرجر */
+    .menu.mobile-open {
+        display: flex !important;
+        position: fixed !important;
+        top: 66px !important;
+        right: 14px !important;
+        left: 14px !important;
+        width: auto !important;
+        margin: 0 !important;
+        padding: 16px !important;
+        border-radius: 18px !important;
+        background: #ffffff !important;
+        border: 1px solid #e2ddd3 !important;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12) !important;
+        z-index: 55 !important;
+        flex-direction: column !important;
+        animation: mobileMenuFade 0.22s ease-out forwards;
+    }
+
+    .menu.mobile-open ul {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 12px !important;
+        padding: 0 !important;
+        width: 100% !important;
+    }
+
+    .menu.mobile-open ul li {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .menu.mobile-open ul li.brand-item img {
+        width: 42px;
+    }
+
+    .menu.mobile-open ul li.brand-item p {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #2C4D35;
+    }
+
+    .menu.mobile-open .navbar-user-capsule {
+        padding: 5px 12px !important;
+        gap: 8px !important;
+        margin: 0 auto;
+    }
+
+    .menu.mobile-open .date-item {
+        font-size: 0.78rem;
+        color: #57534e;
+        text-align: center;
+        border-top: 1px dashed #e2ddd3;
+        padding-top: 10px;
+        width: 90% !important;
+    }
+}
+
+@keyframes mobileMenuFade {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }

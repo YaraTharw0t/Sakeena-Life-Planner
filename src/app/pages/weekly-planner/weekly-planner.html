@@ -1,1 +1,479 @@
-<p>weekly-planner works!</p>
+<div class="max-w-7xl mx-auto p-4 md:p-6 space-y-6 text-stone-800" dir="rtl">
+
+    <!-- 1. مؤقت البومودورو القابل للطيّ والتوسيع (Collapsible) -->
+    <div class="bg-[#FFFDF9] rounded-2xl shadow-sm border border-[#E5DEC9] overflow-hidden transition-all duration-300">
+
+        <!-- الشريط العلوي الملموم -->
+        <div (click)="isTimerExpanded.set(!isTimerExpanded())"
+            class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 cursor-pointer hover:bg-[#FAF6EE] transition select-none">
+
+            <div class="flex items-center gap-3 min-w-0">
+                <span [class.bg-emerald-600]="planner.timerMode() === 'focus'"
+                    [class.bg-amber-500]="planner.timerMode() !== 'focus'" [class.animate-pulse]="planner.isRunning()"
+                    class="w-2.5 h-2.5 rounded-full shrink-0">
+                </span>
+
+                <span class="font-bold text-sm text-stone-800 shrink-0">
+                    🌿 مؤقت التركيز
+                </span>
+
+                <span
+                    class="text-xs px-2.5 py-0.5 rounded-full bg-[#F4EFE6] text-stone-600 border border-[#E5DEC9] truncate max-w-[180px] sm:max-w-xs">
+                    @if (planner.timerMode() === 'focus') {
+                    {{ activeTask() ? '🎯 ' + activeTask()!.title : 'جلسة تركيز (' + planner.focusMinutes() + 'د)' }}
+                    } @else if (planner.timerMode() === 'shortBreak') {
+                    استراحة قصيرة ({{ planner.shortBreakMinutes() }}د)
+                    } @else {
+                    استراحة طويلة ({{ planner.longBreakMinutes() }}د)
+                    }
+                </span>
+            </div>
+
+            <div (click)="$event.stopPropagation()" class="flex items-center gap-2">
+                <!-- زرار اختيار الصوت الهادي ظاهر مباشرة -->
+                <button (click)="planner.cycleAmbientSound()" title="تغيير صوت الخلفية أثناء التركيز"
+                    class="px-2.5 py-1.5 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE2D3] text-stone-700 border border-[#E5DEC9] text-xs font-medium transition">
+                    @if (planner.ambientSound() === 'rain') {
+                    <span>🌧️ مطر هادي</span>
+                    } @else if (planner.ambientSound() === 'brownNoise') {
+                    <span>🌊 همس تركيز</span>
+                    } @else {
+                    <span>🔇 صامت</span>
+                    }
+                </button>
+
+                <span
+                    class="font-mono font-bold text-lg text-emerald-800 bg-[#F8F5EE] px-3 py-1 rounded-xl border border-[#E5DEC9]"
+                    dir="ltr">
+                    {{ planner.formattedTime() }}
+                </span>
+
+                @if (!planner.isRunning()) {
+                <button (click)="planner.startTimer()"
+                    class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">
+                    ابدأ
+                </button>
+                } @else {
+                <button (click)="planner.pauseTimer()"
+                    class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">
+                    إيقاف
+                </button>
+                }
+
+                <button (click)="isTimerExpanded.set(!isTimerExpanded())"
+                    [title]="isTimerExpanded() ? 'طيّ المؤقت' : 'توسيع المؤقت'"
+                    class="p-1.5 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE2D3] text-stone-600 transition">
+                    <svg [class.rotate-180]="isTimerExpanded()"
+                        class="w-4 h-4 stroke-current transition-transform duration-300" fill="none" stroke-width="2.2"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- المحتوى الموسع -->
+        @if (isTimerExpanded()) {
+        <div class="p-6 md:p-8 border-t border-[#EFE9DC] flex flex-col items-center justify-center bg-[#FFFDF9]">
+
+            <!-- التبويبات العلوية -->
+            <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-6 border-b border-[#EFE9DC] pb-3 mb-6">
+                <button (click)="planner.switchTimerMode('focus')"
+                    [class.text-emerald-800]="planner.timerMode() === 'focus'"
+                    [class.border-emerald-700]="planner.timerMode() === 'focus'"
+                    [class.font-bold]="planner.timerMode() === 'focus'"
+                    class="pb-2 px-2 text-sm sm:text-base text-stone-500 border-b-2 border-transparent hover:text-emerald-800 transition flex items-center gap-1.5">
+                    <span>تركيز</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-[#F4EFE6] text-stone-600">{{ planner.focusMinutes()
+                        }}د</span>
+                </button>
+
+                <button (click)="planner.switchTimerMode('shortBreak')"
+                    [class.text-emerald-800]="planner.timerMode() === 'shortBreak'"
+                    [class.border-emerald-700]="planner.timerMode() === 'shortBreak'"
+                    [class.font-bold]="planner.timerMode() === 'shortBreak'"
+                    class="pb-2 px-2 text-sm sm:text-base text-stone-500 border-b-2 border-transparent hover:text-emerald-800 transition flex items-center gap-1.5">
+                    <span>استراحة قصيرة</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-[#F4EFE6] text-stone-600">{{
+                        planner.shortBreakMinutes() }}د</span>
+                </button>
+
+                <button (click)="planner.switchTimerMode('longBreak')"
+                    [class.text-emerald-800]="planner.timerMode() === 'longBreak'"
+                    [class.border-emerald-700]="planner.timerMode() === 'longBreak'"
+                    [class.font-bold]="planner.timerMode() === 'longBreak'"
+                    class="pb-2 px-2 text-sm sm:text-base text-stone-500 border-b-2 border-transparent hover:text-emerald-800 transition flex items-center gap-1.5">
+                    <span>استراحة طويلة</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-[#F4EFE6] text-stone-600">{{
+                        planner.longBreakMinutes() }}د</span>
+                </button>
+            </div>
+
+            <!-- الحلقة الدائرية للتايمر -->
+            <div class="pomodoro-circle-wrapper relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center my-2 max-w-full">
+                <svg class="w-full h-full -rotate-90 transform" viewBox="0 0 250 250">
+                    <circle cx="125" cy="125" r="110" stroke="#EFE9DC" stroke-width="10" fill="transparent" />
+                    <circle cx="125" cy="125" r="110"
+                        [attr.stroke]="planner.timerMode() === 'focus' ? '#047857' : '#d97706'" stroke-width="10"
+                        stroke-linecap="round" fill="transparent" [style.stroke-dasharray]="planner.circleCircumference"
+                        [style.stroke-dashoffset]="planner.strokeDashoffset()"
+                        class="transition-all duration-700 ease-out" />
+                </svg>
+
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+                    <div class="text-4xl sm:text-5xl font-mono font-bold tracking-wider text-stone-800" dir="ltr">
+                        {{ planner.formattedTime() }}
+                    </div>
+
+                    @if (planner.selectedDurationMinutes() >= 60) {
+                    <span class="text-[11px] text-emerald-700 font-medium mt-1">
+                        ({{ planner.formattedDurationLabel() }})
+                    </span>
+                    }
+
+                    <div
+                        class="mt-3 px-3 py-1 rounded-full bg-[#F8F5EE] border border-[#E5DEC9] flex items-center gap-1.5 max-w-[190px]">
+                        <span [class.bg-emerald-600]="planner.timerMode() === 'focus'"
+                            [class.bg-amber-500]="planner.timerMode() !== 'focus'"
+                            class="w-2 h-2 rounded-full shrink-0">
+                        </span>
+                        <span class="text-xs font-medium text-stone-600 truncate">
+                            @if (planner.timerMode() === 'focus') {
+                            {{ activeTask() ? activeTask()!.title : 'جلسة تركيز' }}
+                            } @else if (planner.timerMode() === 'shortBreak') {
+                            استراحة قصيرة
+                            } @else {
+                            استراحة طويلة
+                            }
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- شريط التحكم السفلي (الصوت الهادي + ابدأ + تخصيص المدد + تجربة الجرس) -->
+            <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5 w-full max-w-xl">
+                <!-- زرار صوت الخلفية الهادي -->
+                <button (click)="planner.cycleAmbientSound()" title="صوت خلفية هادي أثناء التركيز"
+                    class="px-3.5 py-3 rounded-2xl bg-[#F4EFE6] hover:bg-[#EAE2D3] text-stone-700 border border-[#E5DEC9] text-xs font-semibold transition">
+                    @if (planner.ambientSound() === 'rain') {
+                    <span>🌧️ مطر هادي</span>
+                    } @else if (planner.ambientSound() === 'brownNoise') {
+                    <span>🌊 همس تركيز</span>
+                    } @else {
+                    <span>🔇 بدون صوت</span>
+                    }
+                </button>
+
+                <!-- الزرار الرئيسي العريض -->
+                @if (!planner.isRunning()) {
+                <button (click)="planner.startTimer()"
+                    class="flex-1 min-w-[130px] py-3 px-8 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-base shadow-sm transition">
+                    ابدأ
+                </button>
+                } @else {
+                <button (click)="planner.pauseTimer()"
+                    class="flex-1 min-w-[130px] py-3 px-8 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-base shadow-sm transition">
+                    إيقاف مؤقت
+                </button>
+                }
+
+                <!-- زرار سماع جرس انتهاء المؤقت -->
+                <button (click)="planner.playBellSound()" title="سماع صوت جرس انتهاء الوقت"
+                    class="p-3 rounded-2xl bg-[#F4EFE6] hover:bg-[#EAE2D3] text-stone-700 border border-[#E5DEC9] text-xs font-semibold transition">
+                    🔔
+                </button>
+
+                <!-- زرار تخصيص المدد -->
+                <button (click)="openTimerSettings()" title="تخصيص مدد التركيز والاستراحة"
+                    class="px-3.5 py-3 rounded-2xl bg-[#F4EFE6] hover:bg-[#EAE2D3] text-stone-700 border border-[#E5DEC9] text-xs font-semibold transition">
+                    تخصيص المدد
+                </button>
+
+                <!-- زرار إعادة الضبط -->
+                <button (click)="planner.resetTimer()" title="إعادة ضبط"
+                    class="p-3 rounded-2xl bg-[#F4EFE6] hover:bg-[#EAE2D3] text-stone-700 border border-[#E5DEC9] transition">
+                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- لوحة تعديل مدد التركيز والاستراحة -->
+            @if (isTimerSettingsOpen()) {
+            <div class="mt-5 w-full max-w-lg bg-[#F8F5EE] p-4 rounded-2xl border border-[#E5DEC9] space-y-3">
+                <p class="text-xs font-bold text-stone-700 text-center">حددي المدة بالدقائق لكل جلسة:</p>
+                <div class="grid grid-cols-3 gap-3 text-center">
+                    <div class="bg-[#FFFDF9] p-2.5 rounded-xl border border-[#E5DEC9]">
+                        <label class="block text-[11px] text-stone-500 mb-1">التركيز (دقيقة)</label>
+                        <input type="number" [(ngModel)]="editFocusMins" min="1" max="300"
+                            class="w-full text-center font-bold text-sm text-emerald-800 bg-transparent focus:outline-none" />
+                    </div>
+                    <div class="bg-[#FFFDF9] p-2.5 rounded-xl border border-[#E5DEC9]">
+                        <label class="block text-[11px] text-stone-500 mb-1">استراحة قصيرة</label>
+                        <input type="number" [(ngModel)]="editShortBreakMins" min="1" max="60"
+                            class="w-full text-center font-bold text-sm text-amber-700 bg-transparent focus:outline-none" />
+                    </div>
+                    <div class="bg-[#FFFDF9] p-2.5 rounded-xl border border-[#E5DEC9]">
+                        <label class="block text-[11px] text-stone-500 mb-1">استراحة طويلة</label>
+                        <input type="number" [(ngModel)]="editLongBreakMins" min="1" max="120"
+                            class="w-full text-center font-bold text-sm text-amber-700 bg-transparent focus:outline-none" />
+                    </div>
+                </div>
+                <div class="flex justify-center gap-2 pt-1">
+                    <button (click)="saveTimerSettings()"
+                        class="px-5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition">
+                        حفظ المدد
+                    </button>
+                    <button (click)="isTimerSettingsOpen.set(false)"
+                        class="px-4 py-1.5 rounded-xl bg-white text-stone-600 border border-[#E5DEC9] text-xs font-medium transition">
+                        إلغاء
+                    </button>
+                </div>
+            </div>
+            }
+
+        </div>
+        }
+
+    </div>
+
+    <!-- 2. شريط اختيار الشهر والأسابيع -->
+    <div
+        class="flex flex-wrap items-center justify-between gap-4 bg-[#FFFDF9] p-4 rounded-2xl shadow-sm border border-[#E5DEC9]">
+        <div class="flex items-center gap-2">
+            <button (click)="monthState.prevMonth()" title="الشهر السابق"
+                class="p-2 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE2D3] text-stone-700 transition">
+                <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+            </button>
+            <h2 class="text-lg font-bold text-stone-800 min-w-[140px] text-center">
+                {{ monthState.currentMonthLabel() }}
+            </h2>
+            <button (click)="monthState.nextMonth()" title="الشهر القادم"
+                class="p-2 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE2D3] text-stone-700 transition">
+                <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="week-buttons-container flex flex-wrap gap-2">
+            @for (week of monthWeeks(); track week.weekNumber) {
+            <button (click)="selectedWeekNumber.set(week.weekNumber)"
+                [class.bg-emerald-700]="selectedWeekNumber() === week.weekNumber"
+                [class.text-white]="selectedWeekNumber() === week.weekNumber"
+                [class.border-emerald-700]="selectedWeekNumber() === week.weekNumber"
+                class="px-4 py-1.5 rounded-xl text-sm font-semibold bg-[#F8F5EE] text-stone-700 border border-[#E5DEC9] hover:bg-[#EFE9DC] transition">
+                {{ week.label }}
+            </button>
+            }
+        </div>
+    </div>
+
+    <!-- 3. شبكة أيام الأسبوع (4 إلى 5 أيام في الصف) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+        @for (day of currentWeekDays(); track day.dateStr) {
+        <div (click)="openDayModal(day.dateStr)" [class.ring-2]="day.isToday" [class.ring-emerald-600]="day.isToday"
+            class="bg-[#FFFDF9] rounded-2xl p-4 shadow-sm border border-[#E5DEC9] hover:border-emerald-600 hover:shadow-md cursor-pointer flex flex-col justify-between min-h-[230px] transition group">
+            <div>
+                <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-[#EFE9DC]">
+                    <div>
+                        <span class="font-bold text-stone-800 text-base block">{{ day.dayName }}</span>
+                        <span class="text-xs text-stone-500">{{ day.dateStr }}</span>
+                    </div>
+                    @if (day.isToday) {
+                    <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">
+                        اليوم
+                    </span>
+                    }
+                </div>
+
+                <div class="space-y-1.5">
+                    @for (task of getTasksForDay(day.dateStr).slice(0, 5); track task.id) {
+                    <div class="text-xs flex items-center gap-2 text-stone-700 truncate">
+                        <span class="shrink-0">{{ task.completed ? '✅' : '⬜' }}</span>
+                        <span [class.line-through]="task.completed" [class.opacity-60]="task.completed"
+                            class="truncate">
+                            {{ task.title }}
+                        </span>
+                    </div>
+                    } @empty {
+                    <div class="py-8 text-center space-y-1">
+                        <p class="text-xs text-stone-400">اضغطي لفتح اليوم</p>
+                        <p class="text-[11px] text-emerald-700/80">5 فروض + الأوراد الثابتة</p>
+                    </div>
+                    }
+                </div>
+            </div>
+
+            <div class="pt-3 mt-3 border-t border-[#EFE9DC] space-y-1.5">
+                <div class="flex items-center justify-between text-[11px]">
+                    <span class="text-stone-500">الإنجاز: {{ getDayProgress(day.dateStr) }}%</span>
+                    <span class="text-emerald-700 font-semibold group-hover:underline">فتح اليوم ←</span>
+                </div>
+                <div class="w-full bg-[#EFE9DC] h-1.5 rounded-full overflow-hidden">
+                    <div class="bg-emerald-600 h-full transition-all" [style.width.%]="getDayProgress(day.dateStr)">
+                    </div>
+                </div>
+            </div>
+        </div>
+        }
+    </div>
+
+    <!-- 4. الـ Modal المنبثق عند الضغط على أي يوم -->
+    @if (isDayModalOpen()) {
+    <div (click)="closeDayModal()"
+        class="fixed inset-0 z-50 bg-stone-900/45 backdrop-blur-xs flex items-center justify-center p-3 md:p-6">
+
+        <div (click)="$event.stopPropagation()"
+            class="bg-[#FAF7F0] w-full max-w-4xl max-h-[90vh] rounded-3xl shadow-2xl border border-[#E5DEC9] flex flex-col overflow-hidden">
+
+            <div
+                class="bg-[#FFFDF9] px-6 py-4 border-b border-[#E5DEC9] flex items-center justify-between gap-4 shrink-0">
+                <div>
+                    <h3 class="text-lg md:text-xl font-bold text-stone-800">{{ selectedDateArabicLabel() }}</h3>
+                    <p class="text-xs text-stone-500 mt-0.5">تقسيم اليوم حسب الصلوات الخمس مع الأوراد والعبادات الثابتة
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <span
+                        class="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs md:text-sm font-bold">
+                        الإنجاز: {{ selectedDayProgress() }}%
+                    </span>
+                    <button (click)="closeDayModal()"
+                        class="w-9 h-9 rounded-xl bg-[#F4EFE6] hover:bg-red-100 hover:text-red-700 text-stone-600 font-bold flex items-center justify-center transition">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-[#FFFDF9] px-6 py-3.5 border-b border-[#E5DEC9] shrink-0">
+                <div class="day-modal-form grid grid-cols-1 md:grid-cols-12 gap-2">
+                    <input type="text" [(ngModel)]="newTaskTitle" (keyup.enter)="createTask()"
+                        placeholder="اكتبي مهمة جديدة في هذا اليوم..."
+                        class="md:col-span-4 px-3.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-sm focus:outline-none focus:border-emerald-600" />
+
+                    <select [(ngModel)]="newTaskSlot"
+                        class="md:col-span-2 px-2.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-xs md:text-sm text-stone-700">
+                        @for (sec of prayerSections; track sec.key) {
+                        <option [value]="sec.key">{{ sec.icon }} {{ sec.label }}</option>
+                        }
+                    </select>
+
+                    <select [(ngModel)]="newTaskPriority"
+                        class="md:col-span-2 px-2.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-xs md:text-sm text-stone-700">
+                        <option value="high">عالية 🔴</option>
+                        <option value="medium">متوسطة 🟡</option>
+                        <option value="low">عادية 🟢</option>
+                    </select>
+
+                    <select [(ngModel)]="newTaskAlarmType"
+                        class="md:col-span-2 px-2.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-xs md:text-sm text-stone-700">
+                        <option value="none">بدون منبه</option>
+                        <option value="reminder">تذكير 🔔</option>
+                        <option value="persistent_alarm">منبه ملح ⏰</option>
+                    </select>
+
+                    @if (newTaskAlarmType !== 'none') {
+                    <input type="time" [(ngModel)]="newTaskAlarmTime"
+                        class="md:col-span-2 px-2.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-xs md:text-sm text-stone-700" />
+                    }
+
+                    <button (click)="createTask()"
+                        class="md:col-span-2 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm transition">
+                        + إضافة
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-4">
+                @for (section of prayerSections; track section.key) {
+                <div class="bg-[#FFFDF9] rounded-2xl p-4 shadow-xs border border-[#E5DEC9] space-y-2.5">
+                    <div class="flex items-center justify-between pb-2 border-b border-[#EFE9DC]">
+                        <h4 class="font-bold text-stone-800 flex items-center gap-2 text-sm md:text-base">
+                            <span>{{ section.icon }}</span>
+                            <span>{{ section.label }}</span>
+                        </h4>
+                        <span class="text-xs text-stone-400">
+                            {{ getTasksForSlot(section.key).length }} بنود
+                        </span>
+                    </div>
+
+                    <div class="space-y-2">
+                        @for (task of getTasksForSlot(section.key); track task.id) {
+                        <div [class.opacity-60]="task.completed" [class.bg-emerald-50/70]="task.isCoreHabit"
+                            [class.border-emerald-200/80]="task.isCoreHabit" [class.bg-[#F8F5EE]]="!task.isCoreHabit"
+                            [class.border-[#EAE2D3]]="!task.isCoreHabit"
+                            class="flex items-center justify-between gap-2 p-2.5 rounded-xl border transition">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <input type="checkbox" [checked]="task.completed"
+                                    (change)="planner.toggleTaskCompletion(task.id)"
+                                    class="w-4 h-4 accent-emerald-700 rounded cursor-pointer shrink-0" />
+                                <div class="truncate">
+                                    <div class="flex items-center gap-2">
+                                        <p [class.line-through]="task.completed"
+                                            class="text-sm font-medium text-stone-800 truncate">
+                                            {{ task.title }}
+                                        </p>
+                                        @if (task.isCoreHabit) {
+                                        <span
+                                            class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold shrink-0">
+                                            أساسي
+                                        </span>
+                                        }
+                                    </div>
+
+                                    @if (!task.isCoreHabit) {
+                                    <div class="flex items-center gap-2 text-[11px] text-stone-500 mt-0.5">
+                                        <span>
+                                            {{ task.priority === 'high' ? '🔴 عالية' : task.priority === 'medium' ? '🟡
+                                            متوسطة' : '🟢 عادية' }}
+                                        </span>
+                                        @if (task.pomodoroSessionsCompleted > 0) {
+                                        <span class="text-emerald-700 font-medium">⏱ {{ task.pomodoroSessionsCompleted
+                                            }} جلسة</span>
+                                        }
+                                        @if (task.alarm.type !== 'none') {
+                                        <span class="text-amber-700">
+                                            {{ task.alarm.type === 'persistent_alarm' ? '⏰' : '🔔' }} {{ task.alarm.time
+                                            }}
+                                        </span>
+                                        }
+                                    </div>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                @if (!task.completed&& !task.isCoreHabit) {
+                                <button (click)="planner.selectTaskForTimer(task.id)"
+                                    [class.bg-emerald-700]="planner.activeTaskId() === task.id"
+                                    [class.text-white]="planner.activeTaskId() === task.id"
+                                    [class.bg-white]="planner.activeTaskId() !== task.id"
+                                    [class.text-emerald-800]="planner.activeTaskId() !== task.id"
+                                    class="px-3 py-1 text-xs font-semibold rounded-lg border border-emerald-200 hover:bg-emerald-700 hover:text-white transition">
+                                    {{ planner.activeTaskId() === task.id ? 'قيد التركيز' : 'ابدأ' }}
+                                </button>
+                                }
+                                @if (!task.isCoreHabit) {
+                                <button (click)="planner.deleteTask(task.id)" title="حذف"
+                                    class="p-1.5 text-xs rounded-lg hover:bg-red-100 text-red-600 transition">
+                                    ✕
+                                </button>
+                                }
+                            </div>
+                        </div>
+                        }
+                    </div>
+                </div>
+                }
+            </div>
+
+        </div>
+    </div>
+    }
+
+</div>

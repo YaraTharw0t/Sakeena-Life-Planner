@@ -4,35 +4,28 @@
     <div
         class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white/90 border border-stone-200/80 rounded-2xl p-5 shadow-sm backdrop-blur-sm">
         <div class="text-right">
-            <div class="flex items-center gap-2">
-                <h2 class="text-2xl font-bold text-stone-800">📅 نظرة العام</h2>
-                <span
-                    class="text-sm font-semibold px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    {{ selectedYear }}
-                </span>
-            </div>
+            <h2 class="text-2xl font-bold text-stone-800">📅 نظرة العام</h2>
             <p class="text-sm text-stone-500 mt-0.5">
                 استعرض أيام وشهور السنة وخطط لأهدافك بكل سكينة
             </p>
         </div>
 
         <!-- Year Navigation -->
-        <div class="flex items-center gap-2 bg-stone-100 p-1.5 rounded-xl border border-stone-200">
-            <button (click)="goToPreviousYear()"
-                class="px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-white text-stone-700 transition shadow-xs"
-                title="السنة السابقة">
-                ◀ {{ selectedYear - 1 }}
-            </button>
+        <div class="year-nav-container flex items-center gap-3">
+            <div class="year-selector">
+                <button type="button" (click)="goToPreviousYear()" class="year-nav-btn" title="السنة السابقة">
+                    &#10095;
+                </button>
+                <span class="year-display">{{ selectedYear }}</span>
+                <button type="button" (click)="goToNextYear()" class="year-nav-btn" title="السنة القادمة">
+                    &#10094;
+                </button>
+            </div>
 
             <button *ngIf="selectedYear !== currentSystemYear" (click)="goToCurrentYear()"
-                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-xs">
+                class="current-year-reset-btn"
+                title="الرجوع للعام الحالي">
                 العام الحالي
-            </button>
-
-            <button (click)="goToNextYear()"
-                class="px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-white text-stone-700 transition shadow-xs"
-                title="السنة القادمة">
-                {{ selectedYear + 1 }} ▶
             </button>
         </div>
     </div>

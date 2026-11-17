@@ -631,3 +631,139 @@
 .modal-card .btn-save:hover {
     background: #1b3527;
 }
+
+/* ========================================================
+   استجابة صفحة العادات ومراجعة الشهر للموبايل (Habits Responsive)
+   ======================================================== */
+@media (max-width: 768px) {
+    .monthly-goals-wrapper {
+        padding: 1rem 0.75rem 4rem;
+        gap: 1.25rem;
+    }
+
+    .month-navigator {
+        padding: 0.75rem 1rem;
+    }
+
+    .month-navigator .month-title h2 {
+        font-size: 1.2rem;
+    }
+
+    /* تكديس بطاقة متابعة الوزن */
+    .weight-tracker-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 1rem;
+    }
+
+    .weight-tracker-card .weight-inputs {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .weight-tracker-card .weight-inputs label {
+        flex: 1 1 120px;
+        width: 100%;
+    }
+
+    .weight-tracker-card .weight-inputs input {
+        width: 100%;
+        min-height: 40px;
+    }
+
+    /* تحويل شبكة الأركان الأربعة إلى عمود واحد */
+    .pillars-grid {
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+    }
+
+    /* ترويسة متتبع العادات */
+    .habit-tracker-section .tracker-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+        padding: 1rem;
+    }
+
+    .habit-tracker-section .add-habit-inline {
+        width: 100%;
+        display: flex;
+        gap: 8px;
+    }
+
+    .habit-tracker-section .add-habit-inline input {
+        flex: 1;
+        min-width: 0;
+        min-height: 40px;
+    }
+
+    .habit-tracker-section .add-habit-inline button {
+        white-space: nowrap;
+        min-height: 40px;
+        padding: 0.65rem 1.1rem;
+    }
+
+    /* التمرير الأفقي لجدول العادات مع تثبيت اسم العادة */
+    .tracker-table-wrapper {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .habit-table .habit-name-col,
+    .habit-table .habit-name-cell {
+        position: sticky;
+        right: 0;
+        z-index: 2;
+        background-color: #ffffff;
+        box-shadow: -2px 0 6px rgba(0, 0, 0, 0.04);
+        min-width: 110px;
+        max-width: 130px;
+    }
+
+    .habit-table .day-col {
+        min-width: 32px;
+        padding: 0.5rem 0.2rem;
+    }
+
+    .habit-table .day-cell input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+    }
+
+    /* شبكة أسئلة التقييم الشهري */
+    .review-section {
+        padding: 1.25rem 1rem;
+    }
+
+    .review-section .questions-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .review-section .question-field textarea {
+        min-height: 80px;
+    }
+
+    /* المودال */
+    .modal-card {
+        width: 94%;
+        padding: 1.25rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .monthly-goals-wrapper {
+        padding: 0.75rem 0.5rem 3.5rem;
+    }
+
+    .habit-table .habit-name-col,
+    .habit-table .habit-name-cell {
+        min-width: 95px;
+        font-size: 0.8rem;
+    }
+}
