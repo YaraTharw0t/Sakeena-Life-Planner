@@ -2,13 +2,9 @@ section {
     background-color: white;
     min-height: 100vh;
     padding: 30px 0;
-    width: 80%;
     margin: 0 auto;
     border-radius: 10px;
     width: 60%;
-
-
-
 }
 
 .container {
@@ -17,15 +13,12 @@ section {
     min-height: 100vh;
     background-color: #2C4D35;
     border-radius: 15px;
-
-
-
+    padding-bottom: 24px;
 }
 
 .container div img {
     width: 15%;
     margin-top: 20px;
-
 }
 
 .about {
@@ -33,14 +26,9 @@ section {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 25px;
+    gap: 22px;
     position: relative;
-
-
-
-
-
-
+    padding-bottom: 28px;
 }
 
 .about::before {
@@ -48,16 +36,12 @@ section {
     position: absolute;
     top: 12px;
     right: 12px;
-    bottom: -20px;
+    bottom: 6px;
     left: 12px;
     border: 1.5px dashed rgba(255, 255, 255, 0.25);
     border-radius: 12px;
-    /* هنا تحددي الـ radius للإطار المنقط */
     pointer-events: none;
-
 }
-
-
 
 .about span {
     border: 1px solid white;
@@ -75,8 +59,9 @@ span {
     font-weight: bold;
 }
 
-
-
+/* ========================================================
+   بطاقة البيانات (Name & Intention Card)
+   ======================================================== */
 .card {
     display: flex;
     flex-direction: column;
@@ -86,9 +71,6 @@ span {
     padding: 20px;
     width: 50%;
     border-radius: 10px;
-
-
-
 }
 
 .card label {
@@ -117,30 +99,146 @@ span {
 
 .about a {
     text-decoration: none;
+    color: white;
+    font-weight: bold;
     border: 1px solid #B6873D;
     background-color: #B6873D;
     padding: 10px;
     border-radius: 10px;
-    margin-bottom: 20px;
+    margin-bottom: 4px;
     width: 25%;
     display: flex;
     justify-content: center;
     box-shadow: 0 4px 14px 0 rgba(182, 135, 61, 0.35);
     transition: all 0.3s ease;
-
 }
 
 .about a:hover {
     background-color: #b6883d8b;
     box-shadow: 0 6px 20px 0 rgba(182, 135, 61, 0.5);
     transform: translateY(-2px);
-
-
 }
 
 .about a:active {
     transform: translateY(0);
     box-shadow: 0 2px 8px 0 rgba(182, 135, 61, 0.3);
+}
+
+/* ========================================================
+   تنسيق شريط تسجيل الدخول السحابي في الأسفل (Google & Apple Auth)
+   ======================================================== */
+.auth-box {
+    width: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    margin-top: 4px;
+    border-radius: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.container p.auth-hint {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.82);
+    margin: 0;
+    text-align: center;
+}
+
+.auth-buttons {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+}
+
+.auth-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 15px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background-color: #ffffff;
+    color: #2C4D35;
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+}
+
+.auth-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+.auth-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.apple-btn {
+    background-color: #161616;
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.user-badge {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    font-size: 0.86rem;
+}
+
+.container div img.user-avatar {
+    width: 30px !important;
+    height: 30px !important;
+    margin-top: 0 !important;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid #B6873D;
+}
+
+.user-status {
+    flex: 1;
+    text-align: right;
+    color: #ffffff;
+    font-size: 0.84rem;
+}
+
+.user-status strong {
+    color: #f3d098;
+}
+
+.logout-btn {
+    background-color: rgba(220, 53, 69, 0.2);
+    border: 1px solid rgba(255, 120, 120, 0.45);
+    color: #ffd6d6;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.logout-btn:hover {
+    background-color: rgba(220, 53, 69, 0.45);
+    color: #ffffff;
 }
 
 /* ========================================================
@@ -166,6 +264,7 @@ span {
 
     .about {
         gap: 16px;
+        padding-bottom: 16px;
     }
 
     .about h1 {
@@ -202,9 +301,18 @@ span {
         width: 80%;
         padding: 12px 20px;
         font-size: 1rem;
-        margin-bottom: 24px;
+        margin-bottom: 8px;
         min-height: 44px;
         align-items: center;
+    }
+
+    .auth-box {
+        width: 90%;
+        padding: 12px;
+    }
+
+    .auth-btn {
+        width: 100%;
     }
 }
 
@@ -223,5 +331,9 @@ span {
 
     .about a {
         width: 85%;
+    }
+
+    .auth-box {
+        width: 96%;
     }
 }

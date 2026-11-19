@@ -30,6 +30,12 @@
     width: 60px;
 }
 
+/* ضبط كبسولة المستخدم مع زرار الخروج/المزامنة */
+.navbar-user-capsule {
+    flex-wrap: nowrap;
+    max-width: 100%;
+}
+
 /* افتراضياً يتم إخفاء أزرار الموبايل على الشاشات الكبيرة */
 .mobile-nav-bar,
 .mobile-menu-backdrop {
@@ -40,6 +46,7 @@
    استجابة شريط التنقل العلوي للموبايل (Mobile Hamburger Toggle)
    ======================================================== */
 @media (max-width: 768px) {
+
     /* زر الهامبرجر العائم في الزاوية العلوية */
     .mobile-nav-bar {
         display: flex;
@@ -139,6 +146,9 @@
     }
 
     .menu.mobile-open .navbar-user-capsule {
+        width: auto !important;
+        max-width: 95%;
+        justify-content: center;
         padding: 5px 12px !important;
         gap: 8px !important;
         margin: 0 auto;
@@ -159,6 +169,7 @@
         opacity: 0;
         transform: translateY(-8px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);

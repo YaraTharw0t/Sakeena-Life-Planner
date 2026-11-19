@@ -1,8 +1,9 @@
 import { Component, inject, signal, effect, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MonthlyGoalData, GoalItem, HabitItem } from '../../Models/month-goals';
-import { MonthStateService } from './../../Services/month-state.service';
+import { MonthlyGoalData, GoalItem } from '../../Models/month-goals';
+import { MonthStateService } from '../../Services/month-state.service';
+import { PlannerCloudService } from '../../Services/planner-cloud.service';
 
 @Component({
   selector: 'app-habits',
@@ -13,6 +14,7 @@ import { MonthStateService } from './../../Services/month-state.service';
 })
 export class Habits {
   monthstate = inject(MonthStateService);
+  private cloudService = inject(PlannerCloudService);
 
   daysInCurrentMonth = computed(() => {
     const d = this.monthstate.currentDate();
@@ -27,18 +29,66 @@ export class Habits {
   activePillarKey = signal<keyof MonthlyGoalData['pillars']>('religious');
   modalGoalTitle = signal('');
 
-  monthlyData = signal<MonthlyGoalData>(this.getEmptyMonthData());
-
-  private loadDataEffect = effect(() => {
-    const key = this.monthstate.currentMonthKey();
-    if (key) {
-      this.loadMonthData(key);
-    }
+  // ربط بيانات العادات ومراجعة الشهر لحظياً بين LocalStorage و Cloud Firestore
+  private habitsSync = this.cloudService.createSyncedState<MonthlyGoalData>({
+    cloudPath: computed(() => `habits/${this.monthstate.currentMonthKey()}`),
+    localStorageKey: computed(() => `monthly_planner_${this.monthstate.currentMonthKey()}`),
+    defaultValue: () => this.getEmptyMonthData(this.monthstate.currentMonthKey())
   });
 
-  getEmptyMonthData(): MonthlyGoalData {
+  monthlyData = this.habitsSync.data;
+
+  // ضمان اكتمال الحقول وطول مصفوفة الأيام (30 أو 31 يوم) لأي بيانات قادمة من التخزين أو السحابة
+  private normalizeMonthDataEffect = effect(() => {
+    const current = this.monthlyData();
+    const daysCount = this.daysInCurrentMonth();
+    const key = this.monthstate.currentMonthKey();
+
+    let needsUpdate = false;
+    const normalized: MonthlyGoalData = {
+      monthKey: current.monthKey || key,
+      weightStart: current.weightStart,
+      weightEnd: current.weightEnd,
+      pillars: current.pillars || {
+        religious: [],
+        healthFitness: [],
+        learningCareer: [],
+        personalMindset: []
+      },
+      habits: (current.habits || []).map(h => {
+        if (!h.daysCompleted || h.daysCompleted.length !== daysCount) {
+          needsUpdate = true;
+          const fixedDays = Array(daysCount).fill(false);
+          if (Array.isArray(h.daysCompleted)) {
+            for (let i = 0; i < Math.min(daysCount, h.daysCompleted.length); i++) {
+              fixedDays[i] = h.daysCompleted[i];
+            }
+          }
+          return { ...h, daysCompleted: fixedDays };
+        }
+        return h;
+      }),
+      review: current.review || {
+        gainedSkills: '',
+        achievements: '',
+        uncompleted: '',
+        obstacles: '',
+        feelingsAndReflection: ''
+      }
+    };
+
+    if (!current.pillars || !current.review || !current.habits || !current.monthKey) {
+      needsUpdate = true;
+    }
+
+    if (needsUpdate) {
+      this.monthlyData.set(normalized);
+    }
+  }, { allowSignalWrites: true });
+
+  getEmptyMonthData(monthKey: string = ''): MonthlyGoalData {
     return {
-      monthKey: '',
+      monthKey,
       weightStart: undefined,
       weightEnd: undefined,
       pillars: {
@@ -47,9 +97,7 @@ export class Habits {
         learningCareer: [],
         personalMindset: []
       },
-      habits: [
-
-      ],
+      habits: [],
       review: {
         gainedSkills: '',
         achievements: '',
@@ -60,48 +108,8 @@ export class Habits {
     };
   }
 
-  loadMonthData(key: string) {
-    const saved = localStorage.getItem(`monthly_planner_${key}`);
-    const daysCount = this.daysInCurrentMonth();
-
-    if (saved) {
-      try {
-        const parsed: MonthlyGoalData = JSON.parse(saved);
-        if (!parsed.pillars) {
-          parsed.pillars = { religious: [], healthFitness: [], learningCareer: [], personalMindset: [] };
-        }
-        if (!parsed.review) {
-          parsed.review = { gainedSkills: '', achievements: '', uncompleted: '', obstacles: '', feelingsAndReflection: '' };
-        }
-        if (!parsed.habits || parsed.habits.length === 0) {
-          parsed.habits = this.getEmptyMonthData().habits;
-        }
-        parsed.habits.forEach(h => {
-          if (!h.daysCompleted || h.daysCompleted.length !== daysCount) {
-            h.daysCompleted = Array(daysCount).fill(false);
-          }
-        });
-        this.monthlyData.set(parsed);
-        return;
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    this.resetForNewMonth(key);
-  }
-
-  resetForNewMonth(key: string) {
-    const empty = this.getEmptyMonthData();
-    empty.monthKey = key;
-    const daysCount = this.daysInCurrentMonth();
-    empty.habits.forEach(h => h.daysCompleted = Array(daysCount).fill(false));
-    this.monthlyData.set(empty);
-  }
-
   saveData() {
-    const key = this.monthstate.currentMonthKey();
-    if (!key) return;
-    localStorage.setItem(`monthly_planner_${key}`, JSON.stringify(this.monthlyData()));
+    this.habitsSync.save({ ...this.monthlyData() });
   }
 
   openAddModal(pillarKey: keyof MonthlyGoalData['pillars']) {
@@ -119,64 +127,87 @@ export class Habits {
     if (!title) return;
 
     const pillar = this.activePillarKey();
-    this.monthlyData.update(data => {
-      data.pillars[pillar].push({
-        id: crypto.randomUUID(),
-        title,
-        completed: false
-      });
-      return { ...data };
-    });
+    this.monthlyData.update(data => ({
+      ...data,
+      pillars: {
+        ...data.pillars,
+        [pillar]: [
+          ...data.pillars[pillar],
+          { id: crypto.randomUUID(), title, completed: false }
+        ]
+      }
+    }));
 
     this.saveData();
     this.closeModal();
   }
 
   toggleGoal(pillarKey: keyof MonthlyGoalData['pillars'], goalId: string) {
-    this.monthlyData.update(data => {
-      const g = data.pillars[pillarKey].find((item: GoalItem) => item.id === goalId);
-      if (g) g.completed = !g.completed;
-      return { ...data };
-    });
+    this.monthlyData.update(data => ({
+      ...data,
+      pillars: {
+        ...data.pillars,
+        [pillarKey]: data.pillars[pillarKey].map((item: GoalItem) =>
+          item.id === goalId ? { ...item, completed: !item.completed } : item
+        )
+      }
+    }));
     this.saveData();
   }
 
   removeGoal(pillarKey: keyof MonthlyGoalData['pillars'], goalId: string) {
-    this.monthlyData.update(data => {
-      data.pillars[pillarKey] = data.pillars[pillarKey].filter((item: GoalItem) => item.id !== goalId);
-      return { ...data };
-    });
+    this.monthlyData.update(data => ({
+      ...data,
+      pillars: {
+        ...data.pillars,
+        [pillarKey]: data.pillars[pillarKey].filter((item: GoalItem) => item.id !== goalId)
+      }
+    }));
     this.saveData();
   }
 
   toggleHabitDay(habitIndex: number, dayIndex: number) {
-    this.monthlyData.update(data => {
-      data.habits[habitIndex].daysCompleted[dayIndex] = !data.habits[habitIndex].daysCompleted[dayIndex];
-      return { ...data };
-    });
+    this.monthlyData.update(data => ({
+      ...data,
+      habits: data.habits.map((h, idx) =>
+        idx === habitIndex
+          ? {
+            ...h,
+            daysCompleted: h.daysCompleted.map((val, dIdx) =>
+              dIdx === dayIndex ? !val : val
+            )
+          }
+          : h
+      )
+    }));
     this.saveData();
   }
 
   addHabit(input: HTMLInputElement) {
     const name = input.value.trim();
     if (!name) return;
-    this.monthlyData.update(data => {
-      data.habits.push({
-        id: crypto.randomUUID(),
-        name,
-        daysCompleted: Array(this.daysInCurrentMonth()).fill(false)
-      });
-      return { ...data };
-    });
+
+    this.monthlyData.update(data => ({
+      ...data,
+      habits: [
+        ...data.habits,
+        {
+          id: crypto.randomUUID(),
+          name,
+          daysCompleted: Array(this.daysInCurrentMonth()).fill(false)
+        }
+      ]
+    }));
+
     input.value = '';
     this.saveData();
   }
 
   removeHabit(index: number) {
-    this.monthlyData.update(data => {
-      data.habits.splice(index, 1);
-      return { ...data };
-    });
+    this.monthlyData.update(data => ({
+      ...data,
+      habits: data.habits.filter((_, idx) => idx !== index)
+    }));
     this.saveData();
   }
 }

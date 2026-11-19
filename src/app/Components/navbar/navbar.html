@@ -1,7 +1,6 @@
 <!-- زر الهامبرجر العائم في الموبايل -->
 <div class="mobile-nav-bar" dir="rtl">
-    <button type="button" (click)="toggleMobileMenu()" class="mobile-hamburger-btn"
-        [class.active]="isMobileMenuOpen()"
+    <button type="button" (click)="toggleMobileMenu()" class="mobile-hamburger-btn" [class.active]="isMobileMenuOpen()"
         [attr.aria-label]="isMobileMenuOpen() ? 'إغلاق القائمة' : 'فتح القائمة'"
         [title]="isMobileMenuOpen() ? 'إغلاق القائمة' : 'فتح القائمة'">
         @if (!isMobileMenuOpen()) {
@@ -29,27 +28,46 @@
             <p class="capitalize"> sakeena life planner</p>
         </li>
 
-        @if (!isCoverPage() && userName()) {
+        @if (!isCoverPage() && (userName() || authService.currentUser())) {
         <!-- الكبسولة مع تفعيل اتجاه RTL -->
         <div dir="rtl"
             class="navbar-user-capsule flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#f4f7f4] border border-[#e2eae2] shadow-sm">
 
-            <!-- 1. الدائرة بحرف الاسم على اليمين أولاً -->
+            <!-- 1. صورة البروفايل من Google/Apple أو دائرة الحرف الأول -->
+            @if (authService.currentUser()?.photoURL; as avatarUrl) {
+            <img [src]="avatarUrl" [alt]="userName() || authService.currentUser()?.displayName"
+                class="w-8 h-8 rounded-full object-cover border border-[#c29342] shadow-inner shrink-0">
+            } @else {
             <div
                 class="w-8 h-8 rounded-full bg-gradient-to-tr from-[#2d4a3e] to-[#406856] text-[#e8f0eb] flex items-center justify-center font-bold text-sm shadow-inner shrink-0">
-                {{ userName().charAt(0) }}
+                {{ (userName() || authService.currentUser()?.displayName || 'س').charAt(0) }}
             </div>
+            }
 
             <!-- 2. النصوص بمحاذاة اليمين -->
             <div class="flex flex-col text-right">
                 <span class="text-[10px] text-[#718b7e] font-medium leading-none mb-1">مرحباً بكِ</span>
                 <div class="flex items-center gap-1.5 leading-none">
                     <span class="text-xs font-bold text-[#1f382e]">
-                        {{ userName() }}
+                        {{ userName() || authService.currentUser()?.displayName }}
                     </span>
                     <span class="inline-block w-1.5 h-1.5 rounded-full bg-[#c29342]"></span>
                 </div>
             </div>
+
+            <!-- 3. زر تسجيل الخروج أو الربط السحابي -->
+            @if (authService.currentUser()) {
+            <button type="button" (click)="handleLogout()" title="تسجيل الخروج"
+                class="mr-1.5 px-2 py-1 rounded-full text-[11px] font-bold text-[#b9382c] bg-[#fdecea] hover:bg-[#fbd7d3] transition-colors cursor-pointer shrink-0">
+                خروج
+            </button>
+            } @else {
+            <button type="button" (click)="authService.loginWithGoogle()" [disabled]="authService.isLoading()"
+                title="مزامنة البيانات بحساب Google"
+                class="mr-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold text-[#2C4D35] bg-[#e3ede6] hover:bg-[#d2e3d7] transition-colors cursor-pointer shrink-0">
+                حفظ سحابي
+            </button>
+            }
 
         </div>
         }

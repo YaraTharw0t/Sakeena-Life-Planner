@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { VisionItem } from '../../Models/vision-interface';
+import { PlannerCloudService } from '../../Services/planner-cloud.service';
 
 @Component({
   selector: 'app-vision',
@@ -9,7 +10,9 @@ import { VisionItem } from '../../Models/vision-interface';
   templateUrl: './vision.html',
   styleUrl: './vision.css',
 })
-export class Vision implements OnInit {
+export class Vision {
+  private cloudService = inject(PlannerCloudService);
+
   categories: string[] = [
     'جانب الروح والعبادة',
     'التعلم والمهارات',
@@ -18,17 +21,24 @@ export class Vision implements OnInit {
     'أهداف شخصية ومالية'
   ];
 
-  visionItems: VisionItem[] = [];
+  // ربط لوحة الرؤية لحظياً بين LocalStorage و Cloud Firestore
+  private visionSync = this.cloudService.createSyncedState<VisionItem[]>({
+    cloudPath: signal('planner/visionBoard'),
+    localStorageKey: signal('sakeena_vision_board'),
+    defaultValue: () => []
+  });
+
+  // Getter يعيد قراءة الـ Signal عشان vision.html يشتغل بدون أي تعديل
+  get visionItems(): VisionItem[] {
+    return this.visionSync.data();
+  }
+
   tempImage: string | null = null;
   selectedCategory: string = this.categories[0];
   targetNote: string = '';
   isModalOpen: boolean = false;
 
-  ngOnInit(): void {
-    this.loadVisionItems();
-  }
-
-  // ضغط وتصغير الصورة تلقائياً لتقليل حجم الـ Base64 وحماية الـ LocalStorage
+  // ضغط وتصغير الصورة تلقائياً لتقليل حجم الـ Base64 وحماية الـ LocalStorage و Firestore
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files[0]) {
@@ -56,7 +66,6 @@ export class Vision implements OnInit {
           const ctx = canvas.getContext('2d');
           ctx?.drawImage(img, 0, 0, width, height);
 
-          // جودة 0.6 تعطي صورة خفيفة جداً بدقة ممتازة للكارت
           this.tempImage = canvas.toDataURL('image/jpeg', 0.6);
           this.isModalOpen = true;
           input.value = '';
@@ -78,19 +87,17 @@ export class Vision implements OnInit {
       note: this.targetNote.trim()
     };
 
-    // 1. إضافة العنصر في الواجهة
-    this.visionItems.unshift(newItem);
+    // 1. إضافة العنصر وتحديث السحابة و LocalStorage لحظياً
+    this.visionSync.data.update(items => [newItem, ...items]);
+    this.visionSync.save();
 
     // 2. إغلاق المودال وتصفير الحقول فوراً
     this.closeModal();
-
-    // 3. الحفظ في الـ LocalStorage داخل Try/Catch لمنع تعليق التطبيق
-    this.saveToLocalStorage();
   }
 
   deleteItem(id: number): void {
-    this.visionItems = this.visionItems.filter(item => item.id !== id);
-    this.saveToLocalStorage();
+    this.visionSync.data.update(items => items.filter(item => item.id !== id));
+    this.visionSync.save();
   }
 
   closeModal(): void {
@@ -98,24 +105,5 @@ export class Vision implements OnInit {
     this.tempImage = null;
     this.targetNote = '';
     this.selectedCategory = this.categories[0];
-  }
-
-  private saveToLocalStorage(): void {
-    try {
-      localStorage.setItem('sakeena_vision_board', JSON.stringify(this.visionItems));
-    } catch (error) {
-      console.warn('تجاوزت سعة التخزين المحلي، تم الإبقاء على الكارت في العرض الحالي فقط:', error);
-    }
-  }
-
-  private loadVisionItems(): void {
-    try {
-      const saved = localStorage.getItem('sakeena_vision_board');
-      if (saved) {
-        this.visionItems = JSON.parse(saved);
-      }
-    } catch (err) {
-      console.error('فشل قراءة بيانات اللوحة من التخزين المحلي:', err);
-    }
   }
 }

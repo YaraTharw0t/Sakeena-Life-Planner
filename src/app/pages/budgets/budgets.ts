@@ -1,8 +1,9 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { ExpenseCategory, ExpenseItem, MonthlyBudgetData } from '../../Models/budget';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MonthStateService } from '../../Services/month-state.service';
+import { PlannerCloudService } from '../../Services/planner-cloud.service';
 
 @Component({
   selector: 'app-budgets',
@@ -11,33 +12,47 @@ import { MonthStateService } from '../../Services/month-state.service';
   styleUrl: './budgets.css',
 })
 export class Budgets {
-  private readonly STORAGE_KEY = 'sakeena_budget_months_data';
+  private readonly LEGACY_STORAGE_KEY = 'sakeena_budget_months_data';
 
-  // إنچكت مباشر لسيرفيس الشهر الأساسية
+  // إنچكت لسيرفيس الشهر الأساسية وسيرفيس السحابة الموحدة
   readonly monthState = inject(MonthStateService);
+  private cloudService = inject(PlannerCloudService);
 
-  // كل الداتا الخاصة بالشهور محفوظة هنا
-  private allMonthsData = signal<Record<string, MonthlyBudgetData>>({});
+  // ربط ميزانية الشهر الحالي لحظياً بين LocalStorage و Cloud Firestore
+  private budgetSync = this.cloudService.createSyncedState<MonthlyBudgetData>({
+    cloudPath: computed(() => `budgets/${this.monthState.currentMonthKey()}`),
+    localStorageKey: computed(() => `sakeena_budget_${this.monthState.currentMonthKey()}`),
+    defaultValue: () => ({
+      totalIncome: 0,
+      allocatedSavings: 0,
+      expenses: []
+    }),
+    // نقل بيانات الشهر تلقائياً من الكائن القديم sakeena_budget_months_data إن وجدت
+    legacyMigrator: () => {
+      const raw = localStorage.getItem(this.LEGACY_STORAGE_KEY);
+      if (!raw) return null;
+      try {
+        const allOld = JSON.parse(raw) as Record<string, MonthlyBudgetData>;
+        const key = this.monthState.currentMonthKey();
+        return allOld[key] ? allOld[key] : null;
+      } catch {
+        return null;
+      }
+    }
+  });
 
   // Form Inputs
   newTitle = '';
   newAmount: number | null = null;
   newCategory: ExpenseCategory = 'needs';
 
-  // داتا الشهر الحالي مربوطة مباشرة بـ MonthStateService
-  readonly currentMonthData = computed(() => {
-    const key = this.monthState.currentMonthKey();
-    return this.allMonthsData()[key] || {
-      totalIncome: 0,
-      allocatedSavings: 0,
-      expenses: []
-    };
-  });
+  // داتا الشهر الحالي مربوطة مباشرة بـ MonthStateService والسحابة
+  readonly currentMonthData = this.budgetSync.data;
 
   // Signals القراءة والحسابات التلقائية للشهر الحالي
-  readonly totalIncome = computed(() => this.currentMonthData().totalIncome);
-  readonly allocatedSavings = computed(() => this.currentMonthData().allocatedSavings);
-  readonly expenses = computed(() => this.currentMonthData().expenses);
+  readonly totalIncome = computed(() => this.currentMonthData().totalIncome || 0);
+  readonly allocatedSavings = computed(() => this.currentMonthData().allocatedSavings || 0);
+  readonly expenses = computed(() => this.currentMonthData().expenses || []);
 
   readonly totalSpent = computed(() => {
     return this.expenses().reduce((acc, item) => acc + item.amount, 0);
@@ -59,33 +74,14 @@ export class Budgets {
       .reduce((acc, item) => acc + item.amount, 0);
   });
 
-  constructor() {
-    // 1. تحميل الداتا من الـ LocalStorage أول ما الكومبوننت يفتح
-    const saved = localStorage.getItem(this.STORAGE_KEY);
-    if (saved) {
-      try {
-        this.allMonthsData.set(JSON.parse(saved));
-      } catch (e) {
-        console.error('LocalStorage error', e);
-      }
-    }
-
-    // 2. حفظ تلقائي عند أي تغيير
-    effect(() => {
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.allMonthsData()));
-    });
-  }
-
   // تعديل إجمالي الدخل
   setTotalIncome(income: number): void {
-    const key = this.monthState.currentMonthKey();
-    this.updateCurrentMonth(key, data => ({ ...data, totalIncome: income }));
+    this.updateCurrentMonth(data => ({ ...data, totalIncome: income }));
   }
 
   // تعديل المبلغ المخصص للتحويش
   setAllocatedSavings(savings: number): void {
-    const key = this.monthState.currentMonthKey();
-    this.updateCurrentMonth(key, data => ({ ...data, allocatedSavings: savings }));
+    this.updateCurrentMonth(data => ({ ...data, allocatedSavings: savings }));
   }
 
   // إضافة مصروف جديد
@@ -102,9 +98,9 @@ export class Budgets {
       monthKey: key
     };
 
-    this.updateCurrentMonth(key, data => ({
+    this.updateCurrentMonth(data => ({
       ...data,
-      expenses: [newItem, ...data.expenses]
+      expenses: [newItem, ...(data.expenses || [])]
     }));
 
     this.newTitle = '';
@@ -113,20 +109,14 @@ export class Budgets {
 
   // حذف مصروف
   deleteExpense(id: string): void {
-    const key = this.monthState.currentMonthKey();
-    this.updateCurrentMonth(key, data => ({
+    this.updateCurrentMonth(data => ({
       ...data,
-      expenses: data.expenses.filter(item => item.id !== id)
+      expenses: (data.expenses || []).filter(item => item.id !== id)
     }));
   }
 
-  private updateCurrentMonth(key: string, updater: (curr: MonthlyBudgetData) => MonthlyBudgetData): void {
-    this.allMonthsData.update(all => {
-      const current = all[key] || { totalIncome: 0, allocatedSavings: 0, expenses: [] };
-      return {
-        ...all,
-        [key]: updater(current)
-      };
-    });
+  private updateCurrentMonth(updater: (curr: MonthlyBudgetData) => MonthlyBudgetData): void {
+    this.budgetSync.data.update(curr => updater(curr));
+    this.budgetSync.save();
   }
 }

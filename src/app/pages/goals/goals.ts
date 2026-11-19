@@ -1,5 +1,6 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { PlannerUser } from '../../Services/planner-user.service';
+import { PlannerCloudService } from '../../Services/planner-cloud.service';
 import { GoalCategory, GoalItem } from '../../Models/goals-interface';
 import { FormsModule } from '@angular/forms';
 
@@ -9,8 +10,9 @@ import { FormsModule } from '@angular/forms';
   templateUrl: './goals.html',
   styleUrl: './goals.css',
 })
-export class Goals implements OnInit {
+export class Goals {
   private userService = inject(PlannerUser);
+  private cloudService = inject(PlannerCloudService);
 
   // قراءة الاسم والنية كـ Signals
   userName = this.userService.userName;
@@ -21,14 +23,7 @@ export class Goals implements OnInit {
     localStorage.getItem('sakeena_welcome_shown') !== 'true'
   );
 
-  closeModal() {
-    this.isModalOpen.set(false);
-    localStorage.setItem('sakeena_welcome_shown', 'true');
-  }
-
-
-
-  categories = signal<GoalCategory[]>([
+  private readonly defaultCategories: GoalCategory[] = [
     {
       id: 'spiritual',
       title: 'الركن الروحي والعبادات',
@@ -61,14 +56,24 @@ export class Goals implements OnInit {
       placeholder: 'مثال: جلسة عائلية أسبوعية أو مساعدة في ترتيب المنزل...',
       goals: []
     }
-  ]);
+  ];
+
+  // ربط الأهداف لحظياً بين LocalStorage و Cloud Firestore
+  private goalsSync = this.cloudService.createSyncedState<GoalCategory[]>({
+    cloudPath: signal('planner/yearlyGoals'),
+    localStorageKey: signal('sakina_goals'),
+    defaultValue: () => structuredClone(this.defaultCategories)
+  });
+
+  categories = this.goalsSync.data;
 
   isCardOpen = signal<boolean>(false);
   selectedCategory = signal<GoalCategory | null>(null);
   newGoalText = signal<string>('');
 
-  ngOnInit() {
-    this.loadGoalsFromStorage();
+  closeModal() {
+    this.isModalOpen.set(false);
+    localStorage.setItem('sakeena_welcome_shown', 'true');
   }
 
   openAddModal(cat: GoalCategory, event?: MouseEvent) {
@@ -91,39 +96,45 @@ export class Goals implements OnInit {
     const cat = this.selectedCategory();
 
     if (text && cat) {
-      cat.goals.push({
-        id: Date.now().toString(),
-        text: text,
-        completed: false
-      });
-      this.saveToStorage();
+      this.categories.update(list =>
+        list.map(c =>
+          c.id === cat.id
+            ? {
+              ...c,
+              goals: [
+                ...c.goals,
+                { id: Date.now().toString(), text, completed: false }
+              ]
+            }
+            : c
+        )
+      );
+      this.goalsSync.save();
       this.closecard();
     }
   }
 
   toggleGoal(goal: GoalItem) {
-    goal.completed = !goal.completed;
-    this.saveToStorage();
+    this.categories.update(list =>
+      list.map(c => ({
+        ...c,
+        goals: c.goals.map(g =>
+          g.id === goal.id ? { ...g, completed: !g.completed } : g
+        )
+      }))
+    );
+    this.goalsSync.save();
   }
 
   deleteGoal(cat: GoalCategory, goalId: string, event: MouseEvent) {
     event.stopPropagation();
-    cat.goals = cat.goals.filter(g => g.id !== goalId);
-    this.saveToStorage();
-  }
-
-  private saveToStorage() {
-    localStorage.setItem('sakina_goals', JSON.stringify(this.categories()));
-  }
-
-  private loadGoalsFromStorage() {
-    const saved = localStorage.getItem('sakina_goals');
-    if (saved) {
-      try {
-        this.categories.set(JSON.parse(saved));
-      } catch (e) {
-        console.error(e);
-      }
-    }
+    this.categories.update(list =>
+      list.map(c =>
+        c.id === cat.id
+          ? { ...c, goals: c.goals.filter(g => g.id !== goalId) }
+          : c
+      )
+    );
+    this.goalsSync.save();
   }
 }

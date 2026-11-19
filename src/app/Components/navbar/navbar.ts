@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { PlannerUser } from '../../Services/planner-user.service';
+import { AuthService } from '../../Services/auth.service'; // تأكدي من اسم ومسار ملف AuthService عندك
 import { filter, map } from 'rxjs';
 import { NavigationEnd, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -18,6 +19,7 @@ export class Navbar implements OnInit {
 
   private userService = inject(PlannerUser);
   private route = inject(Router);
+  authService = inject(AuthService);
 
   // قراءة الاسم من السيرفس كـ Signal
   userName = this.userService.userName;
@@ -49,6 +51,12 @@ export class Navbar implements OnInit {
     this.isMobileMenuOpen.set(false);
   }
 
+  async handleLogout(): Promise<void> {
+    await this.authService.logout();
+    this.closeMobileMenu();
+    this.route.navigate(['/']);
+  }
+
   formatCurrentDate(): void {
     const today = new Date();
 
@@ -58,12 +66,14 @@ export class Navbar implements OnInit {
       year: 'numeric'
     });
     const hijriDate = hijriFormatter.format(today);
+
     const gregorianYearFormatter = new Intl.DateTimeFormat('ar-EG', {
       day: 'numeric',
       month: 'long',
       year: 'numeric'
     });
     const gregorianYear = gregorianYearFormatter.format(today);
+
     this.currentDateText = `${hijriDate}  | ${gregorianYear} م`;
   }
 }

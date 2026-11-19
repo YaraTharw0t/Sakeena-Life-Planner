@@ -1,52 +1,64 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, effect } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { PlannerUser } from '../../Services/planner-user.service';
+import { AuthService } from '../../Services/auth.service'; // تأكدي من مسار الملف عندك
 import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-cover-page',
-  imports: [RouterLink, FormsModule],
+  imports: [FormsModule],
   templateUrl: './cover-page.html',
   styleUrl: './cover-page.css',
 })
 export class CoverPage {
+  private userService = inject(PlannerUser);
+  private route = inject(Router);
+  authService = inject(AuthService);
+
   currentDateText: string = '';
+  username: string = '';
+  intention: string = '';
+
+  constructor() {
+    // يملأ الاسم تلقائياً بمجرد تسجيل الدخول بـ Google أو Apple
+    effect(() => {
+      const user = this.authService.currentUser();
+      if (user && !this.username) {
+        this.username = user.displayName;
+      }
+    });
+  }
 
   ngOnInit(): void {
-    this.formatCurrentDate()
-
+    this.formatCurrentDate();
   }
 
   formatCurrentDate(): void {
     const today = new Date();
-
-    const hijriFormatter = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
-
+    const hijriDate = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
       year: 'numeric'
-    });
-    const hijriDate = hijriFormatter.format(today);
-    const gregorianYearFormatter = new Intl.DateTimeFormat('ar-EG', {
+    }).format(today);
 
+    const gregorianYear = new Intl.DateTimeFormat('ar-EG', {
       year: 'numeric'
-    });
-    const gregorianYear = gregorianYearFormatter.format(today);
+    }).format(today);
+
     this.currentDateText = `${hijriDate}  | ${gregorianYear} م`;
   }
 
+  async signInWithGoogle() {
+    await this.authService.loginWithGoogle();
+  }
 
-  private userService = inject(PlannerUser)
-  private route = inject(Router)
-  username: string = '';
-  intention: string = '';
+  async signInWithApple() {
+    await this.authService.loginWithApple();
+  }
 
   openPlanner() {
     if (!this.username.trim()) return;
 
-    // حفظ البيانات عبر الـ Service
     this.userService.saveUserData(this.username, this.intention);
     localStorage.removeItem('sakeena_welcome_shown');
-    // الانتقال للصفحة التالية
     this.route.navigate(['/goals']);
   }
-
 }

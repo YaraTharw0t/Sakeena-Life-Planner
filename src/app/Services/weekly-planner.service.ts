@@ -1,10 +1,17 @@
-
-// الجزء الأول: التعريفات والـ Signals الأساسية
-
 import { Injectable, signal, computed, effect, inject, OnDestroy } from '@angular/core';
 import { PlannerTask, TaskPriority, TaskAlarmConfig, PrayerSlot } from '../Models/weekly-planner';
 import { MonthStateService } from './month-state.service';
-import { Title } from '@angular/platform-browser'; // 1. ضيفي ده فوق مع الـ imports
+import { AuthService } from './auth.service';
+import { Title } from '@angular/platform-browser';
+import {
+    Firestore,
+    doc,
+    setDoc,
+    getDoc,
+    onSnapshot,
+    writeBatch,
+    Unsubscribe
+} from '@angular/fire/firestore';
 
 export type AmbientSoundType = 'none' | 'rain' | 'brownNoise';
 
@@ -12,9 +19,18 @@ export type AmbientSoundType = 'none' | 'rain' | 'brownNoise';
     providedIn: 'root'
 })
 export class WeeklyPlannerService implements OnDestroy {
-    private titleService = inject(Title); // 2. حقن خدمة عنوان الصفحة
+    private titleService = inject(Title);
     private monthState = inject(MonthStateService);
+    private authService = inject(AuthService);
+    private firestore = inject(Firestore);
+
     private readonly STORAGE_PREFIX = 'sakeena_planner_v2_';
+    private readonly MIGRATION_FLAG_PREFIX = 'sakeena_tasks_migrated_';
+
+    // متغيرات التحكم في المزامنة السحابية ومنع التكرار اللانهائي
+    private unsubscribeSnapshot: Unsubscribe | null = null;
+    private isSyncingFromCloud = false;
+    private migrationDoneForUid: string | null = null;
 
     // ==================== 1. جزء المهام والتخطيط ====================
     private tasksSignal = signal<PlannerTask[]>([]);
@@ -25,10 +41,9 @@ export class WeeklyPlannerService implements OnDestroy {
     private audioCtx: AudioContext | null = null;
     private ambientSourceNode: AudioNode | null = null;
     private ambientGainNode: GainNode | null = null;
-    // نهاية الجزء الأول: التعريفات والـ Signals الأساسية
-    // الجزء التاني من weekly-planner.service.ts: Signals البومودورو والحسابات التلقائية (computed)
+
     readonly timerMode = signal<'focus' | 'shortBreak' | 'longBreak'>('focus');
-    readonly ambientSound = signal<AmbientSoundType>('rain'); // صوت الخلفية أثناء التركيز
+    readonly ambientSound = signal<AmbientSoundType>('rain');
 
     readonly focusMinutes = signal<number>(25);
     readonly shortBreakMinutes = signal<number>(5);
@@ -41,12 +56,10 @@ export class WeeklyPlannerService implements OnDestroy {
         return this.longBreakMinutes();
     });
 
-
     readonly remainingSeconds = signal<number>(25 * 60);
     readonly isRunning = signal<boolean>(false);
     readonly activeTaskId = signal<string | null>(null);
-    // نهاية الجزء التاني من weekly-planner.service.ts: Signals البومودورو والحسابات التلقائية (computed)
-    // الجزء التالت من weekly-planner.service.ts: الحسابات البصرية للعداد وتنسيق الوقت (computed للشاشة)
+
     readonly progressPercent = computed(() => {
         const total = this.selectedDurationMinutes() * 60;
         if (total <= 0) return 0;
@@ -81,21 +94,38 @@ export class WeeklyPlannerService implements OnDestroy {
         return `${hText} و ${m} دقيقة`;
     });
 
-    // نهاية الجزء التالت من weekly-planner.service.ts: الحسابات البصرية للعداد وتنسيق الوقت (computed للشاشة)
-
-    // الجزء الرابع من weekly-planner.service.ts: الـ constructor والحفظ والتحميل التلقائي
-
     constructor() {
+        // 1. مراقبة الشهر الحالي والمستخدمة: تحميل من Firestore أو LocalStorage
         effect(() => {
             const monthKey = this.monthState.currentMonthKey();
-            this.loadTasksFromStorage(monthKey);
+            const user = this.authService.currentUser();
+
+            this.cleanupCloudListener();
+
+            if (user) {
+                this.initCloudSyncForMonth(user.uid, monthKey);
+            } else {
+                this.loadTasksFromStorage(monthKey);
+            }
         }, { allowSignalWrites: true });
 
+        // 2. حفظ التغييرات تلقائياً (محلياً + سحابياً إذا كانت مسجلة دخول)
         effect(() => {
             const monthKey = this.monthState.currentMonthKey();
             const currentTasks = this.tasksSignal();
+            const user = this.authService.currentUser();
+
+            // تحديث الكاش المحلي دائماً لسرعة الفتح
             localStorage.setItem(`${this.STORAGE_PREFIX}${monthKey}`, JSON.stringify(currentTasks));
+
+            // إذا التغيير جاي من السحابة نفسها، منرجعش نكتبه تاني في Firestore
+            if (this.isSyncingFromCloud) return;
+
+            if (user) {
+                this.saveTasksToCloud(user.uid, monthKey, currentTasks);
+            }
         });
+
         // 3. تحديث عنوان التاب تلقائياً طول ما التايمر شغال
         effect(() => {
             if (this.isRunning()) {
@@ -105,6 +135,126 @@ export class WeeklyPlannerService implements OnDestroy {
                 this.titleService.setTitle('Sakeena | سكينة');
             }
         });
+    }
+
+    // ==================== دوال المزامنة السحابية والـ Auto-Migration ====================
+
+    private async initCloudSyncForMonth(uid: string, monthKey: string): Promise<void> {
+        // تحميل فوري من الكاش المحلي عشان الشاشة متبقاش فاضية لحظة انتظار الشبكة
+        this.loadTasksFromStorage(monthKey);
+
+        // تشغيل النقل التلقائي للبيانات القديمة مرة واحدة عند تسجيل الدخول
+        if (this.migrationDoneForUid !== uid) {
+            this.migrationDoneForUid = uid;
+            await this.migrateLocalTasksIfNeeded(uid);
+        }
+
+        // الاستماع اللحظي لتغييرات هذا الشهر في Firestore
+        const monthDocRef = doc(this.firestore, `users/${uid}/weeklyTasks/${monthKey}`);
+        this.unsubscribeSnapshot = onSnapshot(
+            monthDocRef,
+            (snapshot) => {
+                this.isSyncingFromCloud = true;
+                try {
+                    if (snapshot.exists()) {
+                        const data = snapshot.data();
+                        const cloudTasks: PlannerTask[] = Array.isArray(data['tasks']) ? data['tasks'] : [];
+                        this.tasksSignal.set(cloudTasks);
+                        localStorage.setItem(`${this.STORAGE_PREFIX}${monthKey}`, JSON.stringify(cloudTasks));
+                    } else {
+                        // لو الشهر ده لسه ملوش داتا في السحابة، نرفع الداتا المحلية الحالية إن وجدت
+                        const localTasks = this.tasksSignal();
+                        if (localTasks.length > 0) {
+                            this.saveTasksToCloud(uid, monthKey, localTasks);
+                        }
+                    }
+                } finally {
+                    // تأخير بسيط قبل إعادة تفعيل الكتابة عشان الـ effect ميتفاعلش مع التحديث اللحظي
+                    setTimeout(() => {
+                        this.isSyncingFromCloud = false;
+                    }, 0);
+                }
+            },
+            (error) => {
+                console.error('خطأ في المزامنة اللحظية للمهام:', error);
+            }
+        );
+    }
+
+    private async migrateLocalTasksIfNeeded(uid: string): Promise<void> {
+        const flagKey = `${this.MIGRATION_FLAG_PREFIX}${uid}`;
+        if (localStorage.getItem(flagKey) === 'true') return;
+
+        try {
+            const batch = writeBatch(this.firestore);
+            let hasDataToMigrate = false;
+
+            // البحث عن كل مفاتيح الشهور المخزنة في localStorage
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key && key.startsWith(this.STORAGE_PREFIX)) {
+                    const monthKey = key.replace(this.STORAGE_PREFIX, '');
+                    const raw = localStorage.getItem(key);
+                    if (!raw) continue;
+
+                    try {
+                        const parsedTasks: PlannerTask[] = JSON.parse(raw);
+                        if (Array.isArray(parsedTasks) && parsedTasks.length > 0) {
+                            const targetDocRef = doc(this.firestore, `users/${uid}/weeklyTasks/${monthKey}`);
+                            const existingSnap = await getDoc(targetDocRef);
+
+                            // نرفع البيانات المحلية فقط إذا كان المستند في السحابة فارغاً أو غير موجود
+                            if (!existingSnap.exists() || !(existingSnap.data()?.['tasks']?.length)) {
+                                batch.set(
+                                    targetDocRef,
+                                    {
+                                        monthKey,
+                                        tasks: parsedTasks,
+                                        updatedAt: new Date().toISOString()
+                                    },
+                                    { merge: true }
+                                );
+                                hasDataToMigrate = true;
+                            }
+                        }
+                    } catch {
+                        // تجاهل أي مفتاح بياناته تالفة
+                    }
+                }
+            }
+
+            if (hasDataToMigrate) {
+                await batch.commit();
+            }
+
+            localStorage.setItem(flagKey, 'true');
+        } catch (error) {
+            console.error('فشل نقل المهام المحلية إلى Firestore:', error);
+        }
+    }
+
+    private async saveTasksToCloud(uid: string, monthKey: string, tasks: PlannerTask[]): Promise<void> {
+        try {
+            const monthDocRef = doc(this.firestore, `users/${uid}/weeklyTasks/${monthKey}`);
+            await setDoc(
+                monthDocRef,
+                {
+                    monthKey,
+                    tasks,
+                    updatedAt: new Date().toISOString()
+                },
+                { merge: true }
+            );
+        } catch (error) {
+            console.error('خطأ أثناء حفظ المهام في Firestore:', error);
+        }
+    }
+
+    private cleanupCloudListener(): void {
+        if (this.unsubscribeSnapshot) {
+            this.unsubscribeSnapshot();
+            this.unsubscribeSnapshot = null;
+        }
     }
 
     private loadTasksFromStorage(monthKey: string): void {
@@ -120,8 +270,8 @@ export class WeeklyPlannerService implements OnDestroy {
         }
     }
 
-    // نهاية الجزء الرابع من weekly-planner.service.ts: الـ constructor والحفظ والتحميل التلقائي
-    // الجزء الرابع من weekly-planner.service.ts: الـ constructor والحفظ والتحميل التلقائي
+    // ==================== إدارة المهام اليومية والأوراد ====================
+
     ensureCoreHabitsForDate(dateStr: string): void {
         const existingForDate = this.tasksSignal().filter(t => t.date === dateStr && t.isCoreHabit);
         if (existingForDate.length > 0) return;
@@ -190,7 +340,7 @@ export class WeeklyPlannerService implements OnDestroy {
                 return task;
             })
         );
-        //  الداله دي معموله عشان لو دوست علي check  قبل ما التايمر يخلص   ملوش داعي التايمر يفضل شغال 
+
         if (isNowCompleted && this.activeTaskId() === taskId) {
             this.activeTaskId.set(null);
             this.resetTimer();
@@ -199,14 +349,13 @@ export class WeeklyPlannerService implements OnDestroy {
 
     deleteTask(taskId: string): void {
         this.tasksSignal.update(tasks => tasks.filter(task => task.id !== taskId));
-        //  حارس امان لو الشخص حذف مهمه كانت مربوطه بالعداد  يفك الربط  من المهمه عشان العداد مش يفضل مربوط بمهمه مش موجوده اصلا 
+
         if (this.activeTaskId() === taskId) {
             this.activeTaskId.set(null);
             this.resetTimer();
         }
     }
 
-    //  زياده عداد جلسات التركيز
     incrementPomodoroSession(taskId: string): void {
         this.tasksSignal.update(tasks =>
             tasks.map(task =>
@@ -216,24 +365,22 @@ export class WeeklyPlannerService implements OnDestroy {
             )
         );
     }
-    // الداله دي يتحول التاريخ المعقد لنص صريح عشان نقدر نخزنه في  local storge (YYYY-MM-DD)
+
     formatDate(date: Date): string {
         const year = date.getFullYear();
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const day = String(date.getDate()).padStart(2, '0');
         return `${year}-${month}-${day}`;
     }
-    // نهاية الجزء الرابع من weekly-planner.service.ts: الـ constructor والحفظ والتحميل التلقائي
 
-    // دوال التحكم في مؤقت البومودورو
-    // ==================== دوال البومودورو ====================
-    // التبديل بين وضيع التركيز والاستراحه الطويله والقصيره 
+    // ==================== دوال البومودورو والصوت (بدون أي تغيير) ====================
+
     switchTimerMode(mode: 'focus' | 'shortBreak' | 'longBreak'): void {
         this.pauseTimer();
         this.timerMode.set(mode);
         this.remainingSeconds.set(this.selectedDurationMinutes() * 60);
     }
-    // لما المستخدم يغير مده التلاته مره واحده ف بتعمل  if  تشوفهم اكبر من 0  تحفظه ف  signal  بتاعه وتوقف العداد ثواني تحسب عدد الثواني المتبقية 
+
     updateModeDurations(focus: number, shortBreak: number, longBreak: number): void {
         if (focus > 0) this.focusMinutes.set(focus);
         if (shortBreak > 0) this.shortBreakMinutes.set(shortBreak);
@@ -242,7 +389,7 @@ export class WeeklyPlannerService implements OnDestroy {
         this.pauseTimer();
         this.remainingSeconds.set(this.selectedDurationMinutes() * 60);
     }
-    // داله اضافيه لازارار السرريعه اني اختار علطول بدل ما ادخل علي التخصيص نستخدمها بعدين 
+
     setDuration(minutes: number): void {
         if (minutes <= 0) return;
         const mode = this.timerMode();
@@ -253,7 +400,7 @@ export class WeeklyPlannerService implements OnDestroy {
         this.pauseTimer();
         this.remainingSeconds.set(minutes * 60);
     }
-    // الداله اللي بتربط المهمه بالتايمر وكمان بتشيل  الربط
+
     selectTaskForTimer(taskId: string | null): void {
         this.activeTaskId.set(taskId);
         if (taskId) {
@@ -262,7 +409,6 @@ export class WeeklyPlannerService implements OnDestroy {
         }
     }
 
-    // تغيير نوع صوت الخلفية الهادي أثناء التركيز
     cycleAmbientSound(): void {
         const order: AmbientSoundType[] = ['rain', 'brownNoise', 'none'];
         const next = order[(order.indexOf(this.ambientSound()) + 1) % order.length];
@@ -275,7 +421,7 @@ export class WeeklyPlannerService implements OnDestroy {
             }
         }
     }
-    //  بتشغل التايمر 
+
     startTimer(): void {
         if (this.isRunning()) return;
 
@@ -287,7 +433,6 @@ export class WeeklyPlannerService implements OnDestroy {
 
         this.isRunning.set(true);
 
-        // تشغيل صوت الخلفية الهادي إذا كان مفعلاً
         if (this.ambientSound() !== 'none') {
             this.startAmbientSound();
         }
@@ -301,7 +446,7 @@ export class WeeklyPlannerService implements OnDestroy {
             }
         }, 1000);
     }
-    // ايقاف مؤقت لتايمر 
+
     pauseTimer(): void {
         this.isRunning.set(false);
         this.stopAmbientSound();
@@ -310,7 +455,7 @@ export class WeeklyPlannerService implements OnDestroy {
             this.intervalId = null;
         }
     }
-    // ايقاف التايمر خالص 
+
     resetTimer(): void {
         this.pauseTimer();
         this.remainingSeconds.set(this.selectedDurationMinutes() * 60);
@@ -319,7 +464,7 @@ export class WeeklyPlannerService implements OnDestroy {
     private completeSession(): void {
         this.pauseTimer();
         this.remainingSeconds.set(0);
-        this.playBellSound(); // صوت الجرس الناعم عند انتهاء الوقت
+        this.playBellSound();
 
         if (this.timerMode() === 'focus') {
             const taskId = this.activeTaskId();
@@ -329,8 +474,6 @@ export class WeeklyPlannerService implements OnDestroy {
         }
     }
 
-    // ==================== محرك الصوت (خلفية هادية + جرس نهاية الجلسة) ====================
-    // (تجهيز وتنشيط محرك الصوت)
     private unlockAudio(): void {
         try {
             if (!this.audioCtx) {
@@ -345,7 +488,6 @@ export class WeeklyPlannerService implements OnDestroy {
         }
     }
 
-    // صوت مطر خفيف أو ضوضاء تركيز دافئة مستمرة أثناء الجلسة
     private startAmbientSound(): void {
         try {
             this.unlockAudio();
@@ -357,7 +499,6 @@ export class WeeklyPlannerService implements OnDestroy {
             const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
             const data = buffer.getChannelData(0);
 
-            // توليد صوت ناعم جداً (Brown / Pink Noise) مريح للأذن
             let lastOut = 0.0;
             for (let i = 0; i < bufferSize; i++) {
                 const white = Math.random() * 2 - 1;
@@ -365,7 +506,7 @@ export class WeeklyPlannerService implements OnDestroy {
                 lastOut = data[i];
                 data[i] *= 2.5;
             }
-            // توصيل الفلتر ومفتاح الصوت وتشغيل الشريط 
+
             const noiseSource = ctx.createBufferSource();
             noiseSource.buffer = buffer;
             noiseSource.loop = true;
@@ -379,15 +520,14 @@ export class WeeklyPlannerService implements OnDestroy {
                 filter.type = 'lowpass';
                 filter.frequency.value = 280;
             }
-            // gain ===>  مفتاح التحكم ف علو الصوت  fide in 
+
             const gain = ctx.createGain();
             gain.gain.setValueAtTime(0.001, ctx.currentTime);
-            gain.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 1.2); // دخول تدريجي ناعم
-            // connect  توصيل الكبلات ببعض 
-            noiseSource.connect(filter);  // -> من المشغّل للفلتر.
-            filter.connect(gain);// من الفلتر لمفتاح الصوت.
-            gain.connect(ctx.destination);// من مفتاح الصوت لسماعة الجهاز
+            gain.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 1.2);
 
+            noiseSource.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
 
             noiseSource.start();
             this.ambientSourceNode = noiseSource;
@@ -396,8 +536,7 @@ export class WeeklyPlannerService implements OnDestroy {
             console.warn('Ambient sound failed:', e);
         }
     }
-    // بتشغل امتي  الداله الحلوه دي 
-    // لما تدوسي Pause على التايمر، أو تغيّري الصوت لـ 'none'، أو قبل ما نشغّل صوت جديد عشان نضمن إن الصوت القديم اتقفل تماماً.
+
     private stopAmbientSound(): void {
         try {
             if (this.ambientSourceNode) {
@@ -410,11 +549,10 @@ export class WeeklyPlannerService implements OnDestroy {
                 this.ambientGainNode = null;
             }
         } catch {
-            // تجاهل لو كان متوقفاً بالفعل
+            // تجاهل
         }
     }
 
-    // صوت جرس تأمل هادي برنّة طويلة ناعمة عند انتهاء المؤقت
     playBellSound(): void {
         try {
             this.unlockAudio();
@@ -423,14 +561,13 @@ export class WeeklyPlannerService implements OnDestroy {
             const ctx = this.audioCtx;
             const now = ctx.currentTime;
 
-            // دقات جرس هادية ومتناغمة (Fundamental + Harmonic Overtone)
             const bellStrikes = [
                 { delay: 0, freq: 528, duration: 2.4, volume: 0.25 },
                 { delay: 0, freq: 1056, duration: 1.5, volume: 0.07 },
                 { delay: 0.9, freq: 660, duration: 2.8, volume: 0.22 },
                 { delay: 0.9, freq: 1320, duration: 1.6, volume: 0.06 }
             ];
-            //  بتلف علي كل النغمات الي فوق وتبنيها 
+
             bellStrikes.forEach(item => {
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
@@ -455,5 +592,6 @@ export class WeeklyPlannerService implements OnDestroy {
 
     ngOnDestroy(): void {
         this.pauseTimer();
+        this.cleanupCloudListener();
     }
 }
