@@ -311,7 +311,7 @@ export class WeeklyPlannerService implements OnDestroy {
         timeSlot: PrayerSlot = 'fajr',
         priority: TaskPriority = 'medium',
         alarm: TaskAlarmConfig = { type: 'none' }
-    ): void {
+    ): PlannerTask { // <-- عدّلي void لـ PlannerTask
         const newTask: PlannerTask = {
             id: crypto.randomUUID(),
             title: title.trim(),
@@ -326,8 +326,8 @@ export class WeeklyPlannerService implements OnDestroy {
         };
 
         this.tasksSignal.update(tasks => [...tasks, newTask]);
+        return newTask; // <-- ضيفي السطر ده
     }
-
     toggleTaskCompletion(taskId: string): void {
         let isNowCompleted = false;
 

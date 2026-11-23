@@ -1,88 +1,112 @@
 # 🌿 الدليل الشامل والمعماري لجميع خدمات تطبيق سكينة (Sakeena Life Planner)
-## Complete Services Source Code & Technical Architecture Guide
+## Complete Services Source Code & Technical Architecture Guide (Up-to-Date)
 
-يحتوي هذا الملف على **الأكواد الكاملة بنسبة 100% وبدون أي اختصار أو اقتطاع** لجميع الخدمات البرمجية (Services) في تطبيق **سكينة (Sakeena Life Planner)** المبني بإطار العمل **Angular 19+**، بالإضافة إلى شرح معماري تفصيلي باللغة العربية لكل جزء، يوضح دورة حياة البيانات، نمط إدارة الحالة باستخدام الـ Signals الحديثة، والتكامل مع التخزين المحلي ومحرك Web Audio السحابي و Firebase.
+يحتوي هذا الملف على **الأكواد البرمجية الكاملة بنسبة 100% وبدون أي اختصار أو اقتطاع** لجميع الخدمات البرمجية (Services) في تطبيق **سكينة (Sakeena Life Planner)** المبني بإطار العمل **Angular 19+**، بما في ذلك أحدث خدمات المزامنة السحابية اللحظية (`PlannerCloudService`) والتحديث الشامل لخدمة التخطيط الأسبوعي والمؤقت ومحرك الصوت (`WeeklyPlannerService`)، مع شرح معماري وتحليلي تفصيلي باللغة العربية لكل جزء يوضح دورة حياة البيانات، نمط إدارة الحالة باستخدام Angular Signals، والتكامل بين التخزين المحلي (LocalStorage) وسحابة Firebase Firestore ومحرك الصوت الداخلي Web Audio API.
 
 ---
 
 ## 📑 فهرس المحتويات
 1. [نظرة عامة على معمارية الخدمات](#-نظرة-عامة-على-معمارية-الخدمات)
-2. [مخطط تدفق البيانات والخدمات (Architecture Diagram)](#-مخطط-تدفق-البيانات-والخدمات)
-3. [خدمة المصادقة والمزامنة السحابية: AuthService](#1-خدمة-المصادقة-والمزامنة-السحابية-authservice)
-   - [الكود البرمجي الكامل](#الكود-البرمجي-الكامل-authservicets)
+2. [مخطط تدفق البيانات والخدمات المحدث (Architecture Diagram)](#-مخطط-تدفق-البيانات-والخدمات-المحدث)
+3. [الخدمة 1: خدمة المصادقة والبروفايل السحابي: AuthService](#1-خدمة-المصادقة-والبروفايل-السحابي-authservice)
+   - [الكود البرمجي الكامل (auth.service.ts)](#الكود-البرمجي-الكامل-authservicets)
    - [الشرح المعماري والتقني](#الشرح-المعماري-والتقني-لـ-authservice)
-4. [خدمة حالة الشهر والتقويم الموحد: MonthStateService](#2-خدمة-حالة-الشهر-والتقويم-الموحد-monthstateservice)
-   - [الكود البرمجي الكامل](#الكود-البرمجي-الكامل-monthstateservicets)
+4. [الخدمة 2: خدمة حالة التقويم والشهر الموحد: MonthStateService](#2-خدمة-حالة-التقويم-والشهر-الموحد-monthstateservice)
+   - [الكود البرمجي الكامل (month-state.service.ts)](#الكود-البرمجي-الكامل-monthstateservicets)
    - [الشرح المعماري والتقني](#الشرح-المعماري-والتقني-لـ-monthstateservice)
-5. [خدمة هوية المستخدمة والنية: PlannerUser](#3-خدمة-هوية-المستخدمة-والنية-planneruser)
-   - [الكود البرمجي الكامل](#الكود-البرمجي-الكامل-planner-userservicets)
+5. [الخدمة 3: خدمة هوية المستخدمة والنية: PlannerUser](#3-خدمة-هوية-المستخدمة-والنية-planneruser)
+   - [الكود البرمجي الكامل (planner-user.service.ts)](#الكود-البرمجي-الكامل-planner-userservicets)
    - [الشرح المعماري والتقني](#الشرح-المعماري-والتقني-لـ-planneruser)
-6. [خدمة التخطيط الأسبوعي ومؤقت البومودورو والصوت: WeeklyPlannerService](#4-خدمة-التخطيط-الأسبوعي-ومؤقت-البومودورو-والصوت-weeklyplannerservice)
-   - [الكود البرمجي الكامل](#الكود-البرمجي-الكامل-weekly-plannerservicets)
+6. [الخدمة 4: خدمة المزامنة السحابية العامة: PlannerCloudService](#4-خدمة-المزامنة-السحابية-العامة-plannercloudservice)
+   - [الكود البرمجي الكامل (planner-cloud.service.ts)](#الكود-البرمجي-الكامل-planner-cloudservicets)
+   - [الشرح المعماري والتقني](#الشرح-المعماري-والتقني-لـ-plannercloudservice)
+7. [الخدمة 5: خدمة التخطيط الأسبوعي ومؤقت البومودورو والصوت السحابي: WeeklyPlannerService](#5-خدمة-التخطيط-الأسبوعي-ومؤقت-البومودورو-والصوت-السحابي-weeklyplannerservice)
+   - [الكود البرمجي الكامل (weekly-planner.service.ts - 597 سطر كامل)](#الكود-البرمجي-الكامل-weekly-plannerservicets)
    - [الشرح المعماري والتقني](#الشرح-المعماري-والتقني-لـ-weeklyplannerservice)
-7. [جدول مقارنة الـ Signals وحالات التخزين](#-جدول-مقارنة-الـ-signals-وحالات-التخزين)
+8. [الخدمة 6: خدمة المساعد الذكي: AiAssistantService & Models](#6-خدمة-المساعد-الذكي-aiassistantservice--models)
+   - [نموذج البيانات المعماري (ai-assistant.ts)](#نموذج-البيانات-المعماري-ai-assistantts)
+   - [الهيكل البرمجي والوظيفة المستقبلية](#الهيكل-البرمجي-والوظيفة-المستقبلية)
+9. [جدول المقارنة الشامل ومصفوفة التخزين والـ Signals](#-جدول-المقارنة-الشامل-ومصفوفة-التخزين-والـ-signals)
 
 ---
 
 ## 🏛 نظرة عامة على معمارية الخدمات
 
-تم تصميم جميع الخدمات في تطبيق سكينة لتتبع أفضل ممارسات **Angular 19+ الحديثة (Modern Angular)**:
-1. **Singleton Injections (`providedIn: 'root'`):** كل خدمة تعمل كنسخة واحدة مشتركة على مستوى التطبيق بالكامل، مما يضمن تناسق البيانات بين مختلف الصفحات (Navbar, MonthPlan, WeeklyPlanner, Habits, CoverPage).
-2. **Reactivity with Signals:** استبدال معظم الـ BehaviorSubjects التقليدية بـ Angular Signals (`signal`, `computed`, `effect`) لتقديم أداء فائق وتحديث دقيق للواجهة دون الحاجة لـ Zone.js dirty checking المعقد.
-3. **Data Resilience (المرونة والمزامنة المزدوجة):** الاعتماد على LocalStorage كطبقة تخزين أولى وسريعة (Offline-first)، مع مزامنة سحابية غير معطلة (Non-blocking) مع Google Cloud Firestore و Firebase Authentication عند توفر اتصال وتسجيل دخول المستخدمة.
-4. **Embedded Web Audio Synthesis:** توليد أصوات التركيز الهادئة (صوت المطر والضوضاء البنية) ورنين الأجراس رياضياً بالكامل داخل المتصفح عبر Web Audio API دون الحاجة لتحميل ملفات mp3 خارجية، مما يضمن سرعة فائقة وتوفير استهلاك البيانات.
+تم تصميم طبقة الخدمات (Services Layer) في سكينة لتلبي المعايير المتقدمة في هندسة تطبيقات الويب الحديثة:
+1. **Singleton Root Architecture:** جميع الخدمات مسجلة بـ `@Injectable({ providedIn: 'root' })`، مما يوفر نسخة واحدة مشتركة تضمن وحدة وتطابق الحالة عبر كل مسارات التطبيق.
+2. **Reactivity Pure Signals:** الاعتماد على الـ Signals (`signal`, `computed`, `effect`) و `toSignal` لإتاحة رد فعل فوري ودقيق في الواجهة دون استنزاف المعالج بعمليات Dirty Checking التقليدية.
+3. **Offline-First with Silent Cloud Sync:** التطبيق يعمل بنسبة 100% وبسرعة كاملة دون اتصال بالإنترنت باستخدام LocalStorage، وبمجرد تسجيل دخول المستخدمة تقوم الخدمات بمزامنة البيانات لحظياً مع Google Cloud Firestore مع معالجة ذكية للبيانات القديمة (Auto-Migration).
+4. **Algorithmic Sound Synthesis (Web Audio API):** توليد النغمات وأصوات الاسترخاء (المطر، الضوضاء البنية، رنين الجرس) عبر معادلات صوتية وخوارزميات مدمجة دون استدعاء أي ملفات خارجية.
 
 ---
 
-## 📊 مخطط تدفق البيانات والخدمات
+## 📊 مخطط تدفق البيانات والخدمات المحدث
 
 ```mermaid
 flowchart TD
-    subgraph UI_Components ["واجهات المستخدم (Components)"]
-        Nav["Navbar Component"]
-        Cov["Cover Page"]
-        Mon["Month Plan"]
-        Wk["Weekly Planner & Pomodoro"]
-        Hab["Habits Tracker"]
+    subgraph UI_Pages ["واجهات المستخدم (Components & Pages)"]
+        Nav["Navbar & Sidebar"]
+        Cover["Cover Page"]
+        Goals["Goals Page"]
+        Vision["Vision Board"]
+        MonthP["Month Plan"]
+        Habits["Habits & Review"]
+        Budgets["Budgets Tracker"]
+        Weekly["Weekly Planner & Pomodoro"]
     end
 
     subgraph Core_Services ["الخدمات المركزية (Core Services)"]
-        AuthSvc["AuthService<br/>(Firebase Auth & Profile)"]
-        UserSvc["PlannerUser<br/>(User Identity & Intention)"]
-        MonthSvc["MonthStateService<br/>(Single Source of Truth for Date)"]
-        WeekSvc["WeeklyPlannerService<br/>(Tasks, Pomodoro, Web Audio)"]
+        AuthSvc["AuthService<br/>(Firebase Auth & Profile Sync)"]
+        UserSvc["PlannerUser<br/>(Identity, Name & Intention)"]
+        MonthSvc["MonthStateService<br/>(Single Source of Date Truth)"]
+        CloudSvc["PlannerCloudService<br/>(Generic Reactive Sync & Migration)"]
+        WeeklySvc["WeeklyPlannerService<br/>(Tasks, Pomodoro, Sound & Firestore Sync)"]
+        AiSvc["AiAssistantService<br/>(Smart Voice & Text Parsing)"]
     end
 
-    subgraph Storage_Layers ["طبقات التخزين ومحركات النظام"]
-        FS[("Cloud Firestore<br/>users/{uid}")]
-        LS[("LocalStorage<br/>Offline-First Cache")]
-        WA["Web Audio API<br/>(BiquadFilter + Oscillators)"]
-        TitleAPI["Browser Title API<br/>(Tab Countdown)"]
+    subgraph Persistence_Layers ["طبقات الحفظ ومحركات المتصفح"]
+        LS[("LocalStorage<br/>(Offline-First Cache)")]
+        FS[("Cloud Firestore<br/>users/{uid}/*")]
+        Audio["Web Audio API<br/>(Oscillators & BiquadFilter)"]
+        TitleAPI["Browser Title API<br/>(Live Tab Countdown)"]
     end
 
-    Nav -->|يعرض بيانات المستخدم والتاريخ| AuthSvc
-    Nav -->|يعرض التاريخ الهجري والميلادي| MonthSvc
-    Cov -->|تعديل الاسم والنية| UserSvc
-    Mon -->|تغيير الشهر المختار| MonthSvc
-    Wk -->|قراءة المهام وإدارة المؤقت| WeekSvc
-    Hab -->|استخدام مفتاح الشهر| MonthSvc
+    Nav --> AuthSvc
+    Nav --> MonthSvc
+    Cover --> UserSvc
+    Cover --> AuthSvc
+    MonthP --> MonthSvc
+    Habits --> MonthSvc
+    Habits --> CloudSvc
+    Budgets --> MonthSvc
+    Weekly --> WeeklySvc
+    Weekly --> MonthSvc
 
-    AuthSvc -->|Sync User Profile| FS
-    UserSvc -->|Auto-load & Sync| FS
-    UserSvc -->|Fallback & Cache| LS
-    MonthSvc -->|حفظ الشهر الحالي| LS
-    WeekSvc -->|حفظ وتحميل المهام شهرياً| LS
-    WeekSvc -->|يعتمد على مفتاح الشهر| MonthSvc
-    WeekSvc -->|توليد الأصوات رياضياً| WA
-    WeekSvc -->|تحديث عنوان التاب لحظياً| TitleAPI
+    UserSvc --> AuthSvc
+    UserSvc --> FS
+    UserSvc --> LS
+
+    CloudSvc --> AuthSvc
+    CloudSvc --> FS
+    CloudSvc --> LS
+
+    WeeklySvc --> AuthSvc
+    WeeklySvc --> MonthSvc
+    WeeklySvc --> FS
+    WeeklySvc --> LS
+    WeeklySvc --> Audio
+    WeeklySvc --> TitleAPI
+
+    MonthSvc --> LS
+    AuthSvc --> FS
 ```
 
 ---
 
-## 1. خدمة المصادقة والمزامنة السحابية: `AuthService`
+## 1. خدمة المصادقة والبروفايل السحابي: `AuthService`
 - **مسار الملف:** `src/app/Services/auth.service.ts`
 - **الحجم:** 90 سطرًا برمجيًا
-- **المكتبات المستخدمة:** `@angular/fire/auth`, `@angular/fire/firestore`, `@angular/core/rxjs-interop`
+- **المكتبات:** `@angular/fire/auth`, `@angular/fire/firestore`, `@angular/core/rxjs-interop`
 
 ### الكود البرمجي الكامل (`auth.service.ts`)
 
@@ -180,32 +204,16 @@ export class AuthService {
 ```
 
 ### الشرح المعماري والتقني لـ `AuthService`
-
-1. **التحويل من RxJS Observable إلى Signal (`toSignal`):**
-   - الدالة `user(this.auth)` من مكتبة `@angular/fire/auth` ترجع `Observable<User | null>`.
-   - بدلاً من عمل `subscribe` يدوي وإدارته مع مخاطر تسريب الذاكرة (Memory Leaks)، تم استخدام دالة `toSignal(..., { initialValue: null })`.
-   - تُحوّل الدفق اللحظي لحالة تسجيل الدخول مباشرة إلى Reactive Signal نظيفة داخل التطبيق.
-
-2. **الـ Computed Signals للمستخدم وحالة الدخول:**
-   - `currentUser`: تقوم بتنظيف وتجهيز كائن المستخدم بنموذج `PlannerUser`، وتضع قيمة افتراضية لطيفة (`مستخدمة سكينة`) في حال لم يتوفر الاسم في حساب المزود.
-   - `isLoggedIn`: مشتقة تلقائياً عبر `computed(() => this.currentUser() !== null)` لتمكين أي مكون (مثل شريط التنقل أو صفحات الحماية) من معرفة حالة الدخول فورياً.
-   - `isLoading`: لمتابعة حالة نافذة تسجيل الدخول المنبثقة وتعطيل الأزرار أثناء التحميل لمنع النقرات المتكررة.
-
-3. **تسجيل الدخول المتعدد (Google & Apple OAuth):**
-   - يدعم تسجيل الدخول عبر Google بـ `GoogleAuthProvider` و Apple بـ `OAuthProvider('apple.com')` مع طلب صلاحيات الاسم والبريد.
-   - بمجرد نجاح المصادقة، يتم استدعاء دالة `syncUserProfile` ذاتياً.
-
-4. **المزامنة مع Cloud Firestore (`syncUserProfile`):**
-   - تستهدف المستند `users/{uid}`.
-   - تفحص أولاً ما إذا كان المستند موجوداً مسبقاً عبر `getDoc`؛ فإذا كان تسجيلاً جديداً لأول مرة يتم إرفاق الطابع الزمني `createdAt`.
-   - يتم استخدام خيار `{ merge: true }` عند الحفظ بـ `setDoc` حتى لا يتم مسح أي بيانات أخرى (مثل `plannerName` أو `plannerIntention` التي يتم تخزينها لاحقاً).
+1. **التحويل النظيف بـ `toSignal`:** بدلاً من الاشتراك اليدوي في الـ Observable الصادر من `user(this.auth)`، يتم تحويل حالة المصادقة مباشرة إلى Signal، مما يلغي تماماً مخاطر تسريب الذاكرة (Memory Leaks) ويوفر تجربة تفاعلية نقية.
+2. **المصادقة متعددة المزودين (Google & Apple OAuth):** تدعم الخدمة تسجيل الدخول بـ Google Pop-up و Apple Pop-up مع طلب أذونات الاسم والبريد.
+3. **المزامنة الآمنة للبروفايل السحابي (`syncUserProfile`):** تنشئ المستند السحابي `users/{uid}` مع حفظ تاريخ التسجيل لأول مرة `createdAt`، واستخدام خيار الدمج `{ merge: true }` لضمان عدم مسح أي بيانات سابقة لحساب المستخدمة.
 
 ---
 
-## 2. خدمة حالة الشهر والتقويم الموحد: `MonthStateService`
+## 2. خدمة حالة التقويم والشهر الموحد: `MonthStateService`
 - **مسار الملف:** `src/app/Services/month-state.service.ts`
 - **الحجم:** 69 سطرًا برمجيًا
-- **المسؤولية:** الحقيقة المركزية الوحيدة (Single Source of Truth) لتاريخ التقويم عبر كل صفحات ومكونات التطبيق.
+- **المسؤولية:** الحقيقة المركزية الوحيدة (Single Source of Truth) لتاريخ التقويم والشهر المختار عبر كل صفحات التطبيق.
 
 ### الكود البرمجي الكامل (`month-state.service.ts`)
 
@@ -282,28 +290,16 @@ export class MonthStateService {
 ```
 
 ### الشرح المعماري والتقني لـ `MonthStateService`
-
-1. **مبدأ الحقيقة الواحدة (Single Source of Truth):**
-   - عندما تتنقل المستخدمة بين صفحات (Month Plan, Weekly Planner, Habits Tracker, Budgets)، يجب أن ترى وتعدل على نفس الشهر المحدد بالضبط.
-   - تقوم `MonthStateService` بحفظ هذه الحالة مركزياً بدلاً من قيام كل مكون بإنشاء تاريخ خاص به.
-
-2. **الحماية عبر الـ Read-only Signals:**
-   - `currentDateSignal` تم تعريفها كـ `private` لكي لا يستطيع أي مكون خارجي الكتابة فيها مباشرة أو وضع قيم خاطئة.
-   - يتم تصدير `currentDate = this.currentDateSignal.asReadonly()` بحيث تتيح القراءة التفاعلية فقط للواجهات، والتعديل لا يتم إلا عبر الدوال المعتمدة (`prevMonth()`, `nextMonth()`, `setDate()`).
-
-3. **المفاتيح الحسابية (`computed`):**
-   - `currentMonthKey`: تحسب تلقائياً صيغة `YYYY-MM` (مثال: `2026-11`). هذا المفتاح هو الركيزة الأساسية التي تعتمد عليها خدمات التخزين الأخرى (`weekly-planner.service` وجداول العادات والميزانيات) لعزل بيانات كل شهر في الذاكرة.
-   - `currentMonthLabel`: تحسب الاسم العربي للشهر مع السنة لعرضه فورياً في شرائط العنوان وأزرار التنقل.
-
-4. **الحفظ التلقائي بالـ `effect`:**
-   - داخل الـ `constructor` (حيث يتوفر الـ Injection Context المناسب)، يسجل الـ `effect` نفسه لمراقبة `currentDateSignal`. بمجرد أي تعديل على التاريخ، يتم كتابة القيمة في `localStorage` بصيغة ISO، مما يضمن بقاء اختيار المستخدمة حتى بعد إعادة تحميل المتصفح.
+1. **عزل الكتابة وحماية الحالة (`asReadonly`):** يتم تعريف `currentDateSignal` كخاصية خاصة `private`، وتصدير نسخة للقراءة فقط `currentDate` لمنع أي مكون خارجي من العبث بالحالة مباشرة دون المرور بدوال التنقل المعتمدة (`prevMonth`, `nextMonth`, `setDate`).
+2. **المفتاح المعياري `currentMonthKey` (`YYYY-MM`):** الركيزة المشتركة التي تعتمد عليها صفحات التطبيق وخدمات السحابة لعزل بيانات كل شهر في الذاكرة وقاعدة البيانات (مثل `monthlyTasks/2026-11` و `monthly_planner_2026-11`).
+3. **الحفظ التلقائي عبر `effect`:** تسجيل تأثير تفاعلي داخل الـ `constructor` يحفظ اختيار المستخدمة فورياً في `localStorage`.
 
 ---
 
 ## 3. خدمة هوية المستخدمة والنية: `PlannerUser`
 - **مسار الملف:** `src/app/Services/planner-user.service.ts`
 - **الحجم:** 82 سطرًا برمجيًا
-- **المسؤولية:** إدارة اسم المستخدمة والنية الشهرية، مع المزامنة المزدوجة بين LocalStorage وسحابة Firestore.
+- **المسؤولية:** إدارة اسم المستخدمة والنية السنوية مع المزامنة المزدوجة بين LocalStorage و Cloud Firestore.
 
 ### الكود البرمجي الكامل (`planner-user.service.ts`)
 
@@ -393,45 +389,206 @@ export class PlannerUser {
 ```
 
 ### الشرح المعماري والتقني لـ `PlannerUser`
-
-1. **التهيئة الفورية دون انتظار الشبكة (Zero Latency UI):**
-   - تبدأ الخدمة بقراءة `initialName` و `initialIntention` فوراً من `localStorage`.
-   - هذا يجعل الغلاف وشريط التنقل يظهران اسم المستخدمة ونواياها في أجزاء من الألف من الثانية، حتى قبل استجابة خوادم Firebase.
-
-2. **التكامل الذكي مع حالة المصادقة (`AuthService`):**
-   - داخل الـ `constructor`، يقوم الـ `effect` بالاستماع للـ Signal `authService.currentUser()`.
-   - بمجرد تسجيل الدخول بنجاح بحساب Google أو Apple، يتم استدعاء دالة `loadUserFromCloud(user.uid, user.displayName)`.
-
-3. **آلية استرجاع البيانات السحابية (`loadUserFromCloud`):**
-   - تبحث في المستند `users/{uid}` عن الحقول المخصصة `plannerName` و `plannerIntention`.
-   - إذا تم العثور عليها سحابياً، يتم تحديث كل من الـ Signals والـ LocalStorage لضمان تزامن الجهاز مع آخر تعديلات الحساب السحابي.
-
-4. **الحفظ المتزامن والمدمج (`saveUserData`):**
-   - تحديث واجهة المستخدم فورياً عبر `this.userName.set(...)`.
-   - تخزين محلي فوري عبر `localStorage.setItem(...)`.
-   - مزامنة سحابية هادئة (Silent Sync) عبر `setDoc(..., { merge: true })` دون حجب الواجهة أو إظهار مؤشرات تحميل مزعجة.
+1. **التهيئة الخاطفة (Zero Latency Boot):** تحميل البيانات فورياً من الذاكرة المحلية لحظة بناء الخدمة لتظهر في الغلاف وشريط التنقل في أجزاء من الألف من الثانية.
+2. **المزامنة السحابية المزدوجة:** عند استدعاء `saveUserData`، يتم تحديث واجهة المستخدم فورياً عبر الـ Signals، وحفظها محلياً في `localStorage`، ومزامنتها سحابياً مع `users/{uid}` دون إبطاء الواجهة.
 
 ---
 
-## 4. خدمة التخطيط الأسبوعي ومؤقت البومودورو والصوت: `WeeklyPlannerService`
-- **مسار الملف:** `src/app/Services/weekly-planner.service.ts`
-- **الحجم:** 459 سطرًا برمجيًا كاملًا
-- **المسؤوليات المعمارية:**
-  1. إدارة مهام المخطط الأسبوعي وتوزيعها على أوقات الصلاة الإسلامية الخمسة.
-  2. حقن الورد والسنن والعادات الأساسية (Core Habits) تلقائياً لكل يوم.
-  3. إدارة مؤقت البومودورو الذكي (تركيز، استراحة قصيرة، استراحة طويلة) وحسابات SVG للرسم الدائري.
-  4. محرك صوت تركيبي مدمج (Web Audio API) لتوليد صوت المطر والضوضاء البنية ونغمات الأجراس رياضياً.
-  5. تحديث عنوان المتصفح تلقائياً عبر `Title` service لعرض العد التنازلي المباشر أثناء عمل المؤقت.
+## 4. خدمة المزامنة السحابية العامة: `PlannerCloudService`
+- **مسار الملف:** `src/app/Services/planner-cloud.service.ts`
+- **الحجم:** 149 سطرًا برمجيًا
+- **المسؤولية:** محرك مزامنة عام ومرن (Generic Reactive Synchronizer) يربط أي Signal محلي مع Firestore لحظياً عبر `onSnapshot`، مع دعم الترحيل التلقائي للبيانات القديمة (Auto-Migration) والعمل في وضع عدم الاتصال (Offline-First).
 
-### الكود البرمجي الكامل (`weekly-planner.service.ts`)
+### الكود البرمجي الكامل (`planner-cloud.service.ts`)
 
 ```typescript
-// الجزء الأول: التعريفات والـ Signals الأساسية
+import { Injectable, inject, signal, effect, Signal, WritableSignal } from '@angular/core';
+import {
+    Firestore,
+    doc,
+    setDoc,
+    getDoc,
+    onSnapshot,
+    Unsubscribe
+} from '@angular/fire/firestore';
+import { AuthService } from './auth.service';
 
+export interface SyncedStateOptions<T> {
+    /** المسار النسبي تحت users/{uid} (مثلاً: 'planner/yearlyGoals' أو 'habits/2026-11') */
+    cloudPath: Signal<string>;
+    /** مفتاح الـ localStorage المقابل (مثلاً: 'sakina_goals' أو 'monthly_planner_2026-11') */
+    localStorageKey: Signal<string>;
+    /** القيمة الافتراضية في حال عدم وجود بيانات */
+    defaultValue: () => T;
+    /** دالة اختيارية لتحويل/نقل البيانات القديمة من localStorage قبل رفعها للسحابة */
+    legacyMigrator?: () => T | null;
+}
+
+@Injectable({
+    providedIn: 'root',
+})
+export class PlannerCloudService {
+    private firestore = inject(Firestore);
+    private authService = inject(AuthService);
+
+    /**
+     * تنشئ Signal متزامنة لحظياً بين LocalStorage و Cloud Firestore
+     * مع دعم Offline-first والـ Auto-Migration التلقائي عند أول تسجيل دخول
+     */
+    createSyncedState<T>(options: SyncedStateOptions<T>): {
+        data: WritableSignal<T>;
+        save: (newValue?: T) => Promise<void>;
+    } {
+        const initialLocal = this.readLocal<T>(options.localStorageKey(), options.defaultValue);
+        const dataSignal = signal<T>(initialLocal);
+
+        let unsubscribe: Unsubscribe | null = null;
+        let isSyncingFromCloud = false;
+
+        const writeCloud = async (uid: string, path: string, value: T) => {
+            try {
+                const ref = doc(this.firestore, `users/${uid}/${path}`);
+                await setDoc(
+                    ref,
+                    {
+                        payload: value,
+                        updatedAt: new Date().toISOString(),
+                    },
+                    { merge: true }
+                );
+            } catch (err) {
+                console.error(`خطأ أثناء الحفظ السحابي في ${path}:`, err);
+            }
+        };
+
+        // مراقبة تغير المسار (مثل تغير الشهر) أو حالة تسجيل الدخول
+        effect(() => {
+            const path = options.cloudPath();
+            const localKey = options.localStorageKey();
+            const user = this.authService.currentUser();
+
+            if (unsubscribe) {
+                unsubscribe();
+                unsubscribe = null;
+            }
+
+            // 1. قراءة فورية من LocalStorage (أو من الـ legacyMigrator لو أول مرة)
+            let localData = this.readLocal<T>(localKey, options.defaultValue);
+            const hasLocalKey = localStorage.getItem(localKey) !== null;
+
+            if (!hasLocalKey && options.legacyMigrator) {
+                const migrated = options.legacyMigrator();
+                if (migrated !== null) {
+                    localData = migrated;
+                    localStorage.setItem(localKey, JSON.stringify(localData));
+                }
+            }
+
+            dataSignal.set(localData);
+
+            // 2. إذا لم تكن مسجلة دخول، نكتفي بالـ LocalStorage
+            if (!user || !path) return;
+
+            const docRef = doc(this.firestore, `users/${user.uid}/${path}`);
+
+            // 3. الاستماع اللحظي + Auto-Migration للسحابة إذا كانت فارغة
+            unsubscribe = onSnapshot(
+                docRef,
+                async (snapshot) => {
+                    isSyncingFromCloud = true;
+                    try {
+                        if (snapshot.exists() && snapshot.data()?.['payload'] !== undefined) {
+                            const cloudPayload = snapshot.data()['payload'] as T;
+                            dataSignal.set(cloudPayload);
+                            localStorage.setItem(localKey, JSON.stringify(cloudPayload));
+                        } else {
+                            // السحابة فاضية لهذا المسار -> ارفع البيانات المحلية الحالية تلقائياً (Auto-Migration)
+                            const currentLocal = dataSignal();
+                            await writeCloud(user.uid, path, currentLocal);
+                        }
+                    } finally {
+                        setTimeout(() => {
+                            isSyncingFromCloud = false;
+                        }, 0);
+                    }
+                },
+                (error) => {
+                    console.error(`خطأ في المزامنة اللحظية (${path}):`, error);
+                }
+            );
+        }, { allowSignalWrites: true });
+
+        // دالة الحفظ اليدوية أو التلقائية عند أي تعديل من المستخدمة
+        const save = async (newValue?: T): Promise<void> => {
+            const valueToSave = newValue !== undefined ? newValue : dataSignal();
+            if (newValue !== undefined) {
+                dataSignal.set(newValue);
+            }
+
+            const localKey = options.localStorageKey();
+            localStorage.setItem(localKey, JSON.stringify(valueToSave));
+
+            if (isSyncingFromCloud) return;
+
+            const user = this.authService.currentUser();
+            const path = options.cloudPath();
+            if (user && path) {
+                await writeCloud(user.uid, path, valueToSave);
+            }
+        };
+
+        return { data: dataSignal, save };
+    }
+
+    private readLocal<T>(key: string, fallback: () => T): T {
+        if (!key) return fallback();
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback();
+        try {
+            return JSON.parse(raw) as T;
+        } catch {
+            return fallback();
+        }
+    }
+}
+```
+
+### الشرح المعماري والتقني لـ `PlannerCloudService`
+1. **نمط الـ Factory المتقدم (`createSyncedState`):** يسمح لأي صفحة أو خدمة بإنشاء Signal ذكي متزامن محلياً وسحابياً بكتابة أسطر معدودة فقط، وتتكفل الخدمة بإدارة اشتراكات `onSnapshot` وإلغائها تلقائياً عند تغيير الشهر أو تسجيل الخروج.
+2. **منع الحلقات اللانهائية (Loop Prevention):** استخدام متغير الحماية `isSyncingFromCloud` يضمن أنه عندما تصل بيانات جديدة من خوادم Firestore، يتم تحديث الواجهة والذاكرة المحلية دون إعادة إرسال نفس البيانات للسحابة مرة أخرى.
+3. **الترحيل التلقائي الذكي (Auto-Migration):** إذا كانت المستخدمة قد أنشأت بيانات محلياً قبل تسجيل الدخول، ثم قامت بتسجيل الدخول لأول مرة، تكتشف الخدمة أن مستند السحابة فارغ وترفع البيانات المحلية فورياً دون فقدان أي بند.
+
+
+---
+
+## 5. خدمة التخطيط الأسبوعي ومؤقت البومودورو والصوت السحابي: `WeeklyPlannerService`
+- **مسار الملف:** `src/app/Services/weekly-planner.service.ts`
+- **الحجم:** 597 سطرًا برمجيًا كاملاً
+- **المسؤوليات المعمارية الكبرى:**
+  1. إدارة مهام المخطط الأسبوعي وتوزيعها على أوقات الصلاة الإسلامية الخمسة (`fajr`, `dhuhr`, `asr`, `maghrib`, `isha`).
+  2. حقن الأوراد الثابتة والعادات الأساسية (`Core Habits`) تلقائياً لكل يوم.
+  3. إدارة مؤقت البومودورو الذكي (تركيز، استراحة قصيرة، استراحة طويلة) وحسابات SVG للرسم الدائري.
+  4. محرك صوت تركيبي مدمج (Web Audio API) لتوليد صوت المطر والضوضاء البنية ورنين الأجراس رياضياً.
+  5. المزامنة اللحظية مع Cloud Firestore تحت مسار `users/{uid}/weeklyTasks/{monthKey}` مع الترحيل التلقائي لبيانات الشهور القديمة عبر `writeBatch`.
+  6. تحديث عنوان تبويب المتصفح تلقائياً عبر `Title` service لعرض العد التنازلي المباشر أثناء عمل المؤقت.
+
+### الكود البرمجي الكامل (`weekly-planner.service.ts` - 597 سطر)
+
+```typescript
 import { Injectable, signal, computed, effect, inject, OnDestroy } from '@angular/core';
 import { PlannerTask, TaskPriority, TaskAlarmConfig, PrayerSlot } from '../Models/weekly-planner';
 import { MonthStateService } from './month-state.service';
+import { AuthService } from './auth.service';
 import { Title } from '@angular/platform-browser';
+import {
+    Firestore,
+    doc,
+    setDoc,
+    getDoc,
+    onSnapshot,
+    writeBatch,
+    Unsubscribe
+} from '@angular/fire/firestore';
 
 export type AmbientSoundType = 'none' | 'rain' | 'brownNoise';
 
@@ -441,7 +598,16 @@ export type AmbientSoundType = 'none' | 'rain' | 'brownNoise';
 export class WeeklyPlannerService implements OnDestroy {
     private titleService = inject(Title);
     private monthState = inject(MonthStateService);
+    private authService = inject(AuthService);
+    private firestore = inject(Firestore);
+
     private readonly STORAGE_PREFIX = 'sakeena_planner_v2_';
+    private readonly MIGRATION_FLAG_PREFIX = 'sakeena_tasks_migrated_';
+
+    // متغيرات التحكم في المزامنة السحابية ومنع التكرار اللانهائي
+    private unsubscribeSnapshot: Unsubscribe | null = null;
+    private isSyncingFromCloud = false;
+    private migrationDoneForUid: string | null = null;
 
     // ==================== 1. جزء المهام والتخطيط ====================
     private tasksSignal = signal<PlannerTask[]>([]);
@@ -453,9 +619,8 @@ export class WeeklyPlannerService implements OnDestroy {
     private ambientSourceNode: AudioNode | null = null;
     private ambientGainNode: GainNode | null = null;
 
-    // Signals البومودورو والحسابات التلقائية (computed)
     readonly timerMode = signal<'focus' | 'shortBreak' | 'longBreak'>('focus');
-    readonly ambientSound = signal<AmbientSoundType>('rain'); // صوت الخلفية أثناء التركيز
+    readonly ambientSound = signal<AmbientSoundType>('rain');
 
     readonly focusMinutes = signal<number>(25);
     readonly shortBreakMinutes = signal<number>(5);
@@ -472,7 +637,6 @@ export class WeeklyPlannerService implements OnDestroy {
     readonly isRunning = signal<boolean>(false);
     readonly activeTaskId = signal<string | null>(null);
 
-    // الحسابات البصرية للعداد وتنسيق الوقت (computed للشاشة)
     readonly progressPercent = computed(() => {
         const total = this.selectedDurationMinutes() * 60;
         if (total <= 0) return 0;
@@ -507,20 +671,39 @@ export class WeeklyPlannerService implements OnDestroy {
         return `${hText} و ${m} دقيقة`;
     });
 
-    // الـ constructor والحفظ والتحميل التلقائي
     constructor() {
+        // 1. مراقبة الشهر الحالي والمستخدمة: تحميل من Firestore أو LocalStorage
         effect(() => {
             const monthKey = this.monthState.currentMonthKey();
-            this.loadTasksFromStorage(monthKey);
+            const user = this.authService.currentUser();
+
+            this.cleanupCloudListener();
+
+            if (user) {
+                this.initCloudSyncForMonth(user.uid, monthKey);
+            } else {
+                this.loadTasksFromStorage(monthKey);
+            }
         }, { allowSignalWrites: true });
 
+        // 2. حفظ التغييرات تلقائياً (محلياً + سحابياً إذا كانت مسجلة دخول)
         effect(() => {
             const monthKey = this.monthState.currentMonthKey();
             const currentTasks = this.tasksSignal();
+            const user = this.authService.currentUser();
+
+            // تحديث الكاش المحلي دائماً لسرعة الفتح
             localStorage.setItem(`${this.STORAGE_PREFIX}${monthKey}`, JSON.stringify(currentTasks));
+
+            // إذا التغيير جاي من السحابة نفسها، منرجعش نكتبه تاني في Firestore
+            if (this.isSyncingFromCloud) return;
+
+            if (user) {
+                this.saveTasksToCloud(user.uid, monthKey, currentTasks);
+            }
         });
 
-        // تحديث عنوان التاب تلقائياً طول ما التايمر شغال
+        // 3. تحديث عنوان التاب تلقائياً طول ما التايمر شغال
         effect(() => {
             if (this.isRunning()) {
                 const modeIcon = this.timerMode() === 'focus' ? '🌿' : '☕';
@@ -529,6 +712,126 @@ export class WeeklyPlannerService implements OnDestroy {
                 this.titleService.setTitle('Sakeena | سكينة');
             }
         });
+    }
+
+    // ==================== دوال المزامنة السحابية والـ Auto-Migration ====================
+
+    private async initCloudSyncForMonth(uid: string, monthKey: string): Promise<void> {
+        // تحميل فوري من الكاش المحلي عشان الشاشة متبقاش فاضية لحظة انتظار الشبكة
+        this.loadTasksFromStorage(monthKey);
+
+        // تشغيل النقل التلقائي للبيانات القديمة مرة واحدة عند تسجيل الدخول
+        if (this.migrationDoneForUid !== uid) {
+            this.migrationDoneForUid = uid;
+            await this.migrateLocalTasksIfNeeded(uid);
+        }
+
+        // الاستماع اللحظي لتغييرات هذا الشهر في Firestore
+        const monthDocRef = doc(this.firestore, `users/${uid}/weeklyTasks/${monthKey}`);
+        this.unsubscribeSnapshot = onSnapshot(
+            monthDocRef,
+            (snapshot) => {
+                this.isSyncingFromCloud = true;
+                try {
+                    if (snapshot.exists()) {
+                        const data = snapshot.data();
+                        const cloudTasks: PlannerTask[] = Array.isArray(data['tasks']) ? data['tasks'] : [];
+                        this.tasksSignal.set(cloudTasks);
+                        localStorage.setItem(`${this.STORAGE_PREFIX}${monthKey}`, JSON.stringify(cloudTasks));
+                    } else {
+                        // لو الشهر ده لسه ملوش داتا في السحابة، نرفع الداتا المحلية الحالية إن وجدت
+                        const localTasks = this.tasksSignal();
+                        if (localTasks.length > 0) {
+                            this.saveTasksToCloud(uid, monthKey, localTasks);
+                        }
+                    }
+                } finally {
+                    // تأخير بسيط قبل إعادة تفعيل الكتابة عشان الـ effect ميتفاعلش مع التحديث اللحظي
+                    setTimeout(() => {
+                        this.isSyncingFromCloud = false;
+                    }, 0);
+                }
+            },
+            (error) => {
+                console.error('خطأ في المزامنة اللحظية للمهام:', error);
+            }
+        );
+    }
+
+    private async migrateLocalTasksIfNeeded(uid: string): Promise<void> {
+        const flagKey = `${this.MIGRATION_FLAG_PREFIX}${uid}`;
+        if (localStorage.getItem(flagKey) === 'true') return;
+
+        try {
+            const batch = writeBatch(this.firestore);
+            let hasDataToMigrate = false;
+
+            // البحث عن كل مفاتيح الشهور المخزنة في localStorage
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key && key.startsWith(this.STORAGE_PREFIX)) {
+                    const monthKey = key.replace(this.STORAGE_PREFIX, '');
+                    const raw = localStorage.getItem(key);
+                    if (!raw) continue;
+
+                    try {
+                        const parsedTasks: PlannerTask[] = JSON.parse(raw);
+                        if (Array.isArray(parsedTasks) && parsedTasks.length > 0) {
+                            const targetDocRef = doc(this.firestore, `users/${uid}/weeklyTasks/${monthKey}`);
+                            const existingSnap = await getDoc(targetDocRef);
+
+                            // نرفع البيانات المحلية فقط إذا كان المستند في السحابة فارغاً أو غير موجود
+                            if (!existingSnap.exists() || !(existingSnap.data()?.['tasks']?.length)) {
+                                batch.set(
+                                    targetDocRef,
+                                    {
+                                        monthKey,
+                                        tasks: parsedTasks,
+                                        updatedAt: new Date().toISOString()
+                                    },
+                                    { merge: true }
+                                );
+                                hasDataToMigrate = true;
+                            }
+                        }
+                    } catch {
+                        // تجاهل أي مفتاح بياناته تالفة
+                    }
+                }
+            }
+
+            if (hasDataToMigrate) {
+                await batch.commit();
+            }
+
+            localStorage.setItem(flagKey, 'true');
+        } catch (error) {
+            console.error('فشل نقل المهام المحلية إلى Firestore:', error);
+        }
+    }
+
+    private async saveTasksToCloud(uid: string, monthKey: string, tasks: PlannerTask[]): Promise<void> {
+        try {
+            const monthDocRef = doc(this.firestore, `users/${uid}/weeklyTasks/${monthKey}`);
+            await setDoc(
+                monthDocRef,
+                {
+                    monthKey,
+                    tasks,
+                    updatedAt: new Date().toISOString()
+                },
+                { merge: true }
+            );
+        } catch (error) {
+            console.error('خطأ أثناء حفظ المهام في Firestore:', error);
+        }
+    }
+
+    private cleanupCloudListener(): void {
+        if (this.unsubscribeSnapshot) {
+            this.unsubscribeSnapshot();
+            this.unsubscribeSnapshot = null;
+        }
     }
 
     private loadTasksFromStorage(monthKey: string): void {
@@ -544,7 +847,8 @@ export class WeeklyPlannerService implements OnDestroy {
         }
     }
 
-    // حقن العادات الأساسية (الأوراد والصلوات) لأي يوم
+    // ==================== إدارة المهام اليومية والأوراد ====================
+
     ensureCoreHabitsForDate(dateStr: string): void {
         const existingForDate = this.tasksSignal().filter(t => t.date === dateStr && t.isCoreHabit);
         if (existingForDate.length > 0) return;
@@ -614,7 +918,6 @@ export class WeeklyPlannerService implements OnDestroy {
             })
         );
 
-        // إذا تم إنجاز المهمة المربوطة بالعداد، نوقف العداد ونفصل الربط
         if (isNowCompleted && this.activeTaskId() === taskId) {
             this.activeTaskId.set(null);
             this.resetTimer();
@@ -624,14 +927,12 @@ export class WeeklyPlannerService implements OnDestroy {
     deleteTask(taskId: string): void {
         this.tasksSignal.update(tasks => tasks.filter(task => task.id !== taskId));
 
-        // حارس أمان: فك ارتباط العداد إذا كانت المهمة المحذوفة هي المربوطة حالياً
         if (this.activeTaskId() === taskId) {
             this.activeTaskId.set(null);
             this.resetTimer();
         }
     }
 
-    // زيادة عداد جلسات التركيز المكتملة للمهمة
     incrementPomodoroSession(taskId: string): void {
         this.tasksSignal.update(tasks =>
             tasks.map(task =>
@@ -642,7 +943,6 @@ export class WeeklyPlannerService implements OnDestroy {
         );
     }
 
-    // تحويل التاريخ لنص صريح للتخزين (YYYY-MM-DD)
     formatDate(date: Date): string {
         const year = date.getFullYear();
         const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -650,15 +950,14 @@ export class WeeklyPlannerService implements OnDestroy {
         return `${year}-${month}-${day}`;
     }
 
-    // ==================== دوال البومودورو ====================
-    // التبديل بين أوضاع التركيز والاستراحة القصيرة والطويلة
+    // ==================== دوال البومودورو والصوت ====================
+
     switchTimerMode(mode: 'focus' | 'shortBreak' | 'longBreak'): void {
         this.pauseTimer();
         this.timerMode.set(mode);
         this.remainingSeconds.set(this.selectedDurationMinutes() * 60);
     }
 
-    // تخصيص مدد الأوضاع الثلاثة دفعة واحدة
     updateModeDurations(focus: number, shortBreak: number, longBreak: number): void {
         if (focus > 0) this.focusMinutes.set(focus);
         if (shortBreak > 0) this.shortBreakMinutes.set(shortBreak);
@@ -668,7 +967,6 @@ export class WeeklyPlannerService implements OnDestroy {
         this.remainingSeconds.set(this.selectedDurationMinutes() * 60);
     }
 
-    // دالة الأزرار السريعة لضبط مدة الوضع النشط مباشرة
     setDuration(minutes: number): void {
         if (minutes <= 0) return;
         const mode = this.timerMode();
@@ -680,7 +978,6 @@ export class WeeklyPlannerService implements OnDestroy {
         this.remainingSeconds.set(minutes * 60);
     }
 
-    // ربط المهمة بالمؤقت وبدء جلسة التركيز فورياً
     selectTaskForTimer(taskId: string | null): void {
         this.activeTaskId.set(taskId);
         if (taskId) {
@@ -689,7 +986,6 @@ export class WeeklyPlannerService implements OnDestroy {
         }
     }
 
-    // تغيير نوع صوت الخلفية الهادي أثناء التركيز
     cycleAmbientSound(): void {
         const order: AmbientSoundType[] = ['rain', 'brownNoise', 'none'];
         const next = order[(order.indexOf(this.ambientSound()) + 1) % order.length];
@@ -703,7 +999,6 @@ export class WeeklyPlannerService implements OnDestroy {
         }
     }
 
-    // تشغيل التايمر
     startTimer(): void {
         if (this.isRunning()) return;
 
@@ -715,7 +1010,6 @@ export class WeeklyPlannerService implements OnDestroy {
 
         this.isRunning.set(true);
 
-        // تشغيل صوت الخلفية الهادي إذا كان مفعلاً
         if (this.ambientSound() !== 'none') {
             this.startAmbientSound();
         }
@@ -730,7 +1024,6 @@ export class WeeklyPlannerService implements OnDestroy {
         }, 1000);
     }
 
-    // إيقاف مؤقت للتايمر
     pauseTimer(): void {
         this.isRunning.set(false);
         this.stopAmbientSound();
@@ -740,7 +1033,6 @@ export class WeeklyPlannerService implements OnDestroy {
         }
     }
 
-    // إعادة ضبط التايمر
     resetTimer(): void {
         this.pauseTimer();
         this.remainingSeconds.set(this.selectedDurationMinutes() * 60);
@@ -749,7 +1041,7 @@ export class WeeklyPlannerService implements OnDestroy {
     private completeSession(): void {
         this.pauseTimer();
         this.remainingSeconds.set(0);
-        this.playBellSound(); // صوت الجرس الناعم عند انتهاء الوقت
+        this.playBellSound();
 
         if (this.timerMode() === 'focus') {
             const taskId = this.activeTaskId();
@@ -759,8 +1051,6 @@ export class WeeklyPlannerService implements OnDestroy {
         }
     }
 
-    // ==================== محرك الصوت (خلفية هادية + جرس نهاية الجلسة) ====================
-    // تجهيز وتنشيط محرك الصوت
     private unlockAudio(): void {
         try {
             if (!this.audioCtx) {
@@ -775,7 +1065,6 @@ export class WeeklyPlannerService implements OnDestroy {
         }
     }
 
-    // صوت مطر خفيف أو ضوضاء تركيز دافئة مستمرة أثناء الجلسة
     private startAmbientSound(): void {
         try {
             this.unlockAudio();
@@ -787,7 +1076,6 @@ export class WeeklyPlannerService implements OnDestroy {
             const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
             const data = buffer.getChannelData(0);
 
-            // توليد صوت ناعم جداً (Brown / Pink Noise) مريح للأذن
             let lastOut = 0.0;
             for (let i = 0; i < bufferSize; i++) {
                 const white = Math.random() * 2 - 1;
@@ -796,7 +1084,6 @@ export class WeeklyPlannerService implements OnDestroy {
                 data[i] *= 2.5;
             }
 
-            // توصيل الفلتر ومفتاح الصوت وتشغيل شريط الصوت التخليقي
             const noiseSource = ctx.createBufferSource();
             noiseSource.buffer = buffer;
             noiseSource.loop = true;
@@ -811,12 +1098,10 @@ export class WeeklyPlannerService implements OnDestroy {
                 filter.frequency.value = 280;
             }
 
-            // gain: مفتاح التحكم في علو الصوت والدخول التدريجي (Fade In)
             const gain = ctx.createGain();
             gain.gain.setValueAtTime(0.001, ctx.currentTime);
-            gain.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 1.2); // دخول تدريجي ناعم
+            gain.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 1.2);
 
-            // التوصيل بالترتيب: المصدر -> الفلتر -> مغير العلو -> مخرج السماعة
             noiseSource.connect(filter);
             filter.connect(gain);
             gain.connect(ctx.destination);
@@ -841,11 +1126,10 @@ export class WeeklyPlannerService implements OnDestroy {
                 this.ambientGainNode = null;
             }
         } catch {
-            // تجاهل لو كان متوقفاً بالفعل
+            // تجاهل
         }
     }
 
-    // صوت جرس تأمل هادي برنّة طويلة ناعمة عند انتهاء المؤقت
     playBellSound(): void {
         try {
             this.unlockAudio();
@@ -854,7 +1138,6 @@ export class WeeklyPlannerService implements OnDestroy {
             const ctx = this.audioCtx;
             const now = ctx.currentTime;
 
-            // دقات جرس هادية ومتناغمة (Fundamental + Harmonic Overtone)
             const bellStrikes = [
                 { delay: 0, freq: 528, duration: 2.4, volume: 0.25 },
                 { delay: 0, freq: 1056, duration: 1.5, volume: 0.07 },
@@ -862,7 +1145,6 @@ export class WeeklyPlannerService implements OnDestroy {
                 { delay: 0.9, freq: 1320, duration: 1.6, volume: 0.06 }
             ];
 
-            // توليد النغمات عبر الـ Oscillators
             bellStrikes.forEach(item => {
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
@@ -887,70 +1169,87 @@ export class WeeklyPlannerService implements OnDestroy {
 
     ngOnDestroy(): void {
         this.pauseTimer();
+        this.cleanupCloudListener();
     }
 }
 ```
 
 ### الشرح المعماري والتقني لـ `WeeklyPlannerService`
-
-#### 1. إدارة المهام وتقسيم اليوم وفق الصلوات الخمس (`PrayerSlot`)
-- تم استبدال الساعات المجردة بـ 5 فترات زمنية روحية:
-  - `fajr`: صلاة الفجر والورد الثابت وأذكار الصباح.
-  - `dhuhr`: صلاة الظهر وقراءة ورد السورة.
-  - `asr`: صلاة العصر وأذكار المساء.
-  - `maghrib`: صلاة المغرب وورد التفسير والمراجعة.
-  - `isha`: صلاة العشاء والوتر وورد ما قبل النوم.
-- الدالة `ensureCoreHabitsForDate(dateStr)` تضمن وجود هذه الأوراد اليومية الثابتة فور فتح أي يوم جديد في التقويم، مع تمييزها بـ `isCoreHabit: true` لتفريقها عن المهام اليومية المرنة.
-
-#### 2. الحسابات الهندسية للدائرة ومؤقت البومودورو (SVG Circular Progress)
-- محيط دائرة المؤقت في الواجهة محدد بدقة:
-  $$\text{Circumference} = 2 \times \pi \times r = 2 \times 3.14159 \times 110 \approx 691.15$$
-- يتم حساب إزاحة خط الـ SVG (`strokeDashoffset`) لحظياً وتفاعلياً باستخدام الـ Signal:
-  ```typescript
-  strokeDashoffset = computed(() => {
-      return this.circleCircumference - (this.progressPercent() / 100) * this.circleCircumference;
-  });
-  ```
-- هذا ينتج عنه دوران انسيابي ومثالي لشريط التقدم دون أي لاج في المتصفح.
-
-#### 3. محرك الصوت التخليقي الرياضي (Web Audio API Architecture)
-- بدلاً من الاعتماد على ملفات MP3 خارجية قد تفشل في التحميل في وضع عدم الاتصال (Offline) أو تستهلك باقة المستخدم، تم بناء محرك تخليقي متكامل:
-  1. **صوت المطر (Rain Ambience):**
-     - يتم توليد عينات صوت عشوائية (White Noise) وتطبيق مرشح تمرير ترددات (Brownian integration: `(lastOut + 0.02 * white) / 1.02`).
-     - يتم تمرير الصوت عبر `BiquadFilter` من نوع `bandpass` بتردد `600Hz` لمحاكاة صوت قطرات المطر الخفيفة على النافذة.
-  2. **الضوضاء البنية (Brown Noise):**
-     - يتم استخدام نفس الصوت التخليقي مع فلتر `lowpass` بتردد `280Hz` لإنتاج صوت عميق دافئ يعزل التشتت المحيط ويعزز التركيز الذهني.
-  3. **جرس التأمل الرنان (Meditation Singing Bell):**
-     - يجمع بين التردد الأساسي `528Hz` (المعروف بتردد السكينة والشفاء) وتردد `660Hz` مع النغمات التوافقية (Harmonic Overtones) عند `1056Hz` و `1320Hz`.
-     - استخدام `exponentialRampToValueAtTime` لإنشاء انحسار ناعم جداً لصوت الرنين يستمر لأكثر من ثانيتين ونصف دون أي تشويش رقمي.
-
-#### 4. التكامل مع متصفح الويب وعنوان التاب (`Title` Service)
-- تم حقن `Title` من حزمة `@angular/platform-browser`.
-- من خلال الـ `effect` الداخلي:
-  ```typescript
-  effect(() => {
-      if (this.isRunning()) {
-          const modeIcon = this.timerMode() === 'focus' ? '🌿' : '☕';
-          this.titleService.setTitle(`${modeIcon} ${this.formattedTime()} | سكينة`);
-      } else {
-          this.titleService.setTitle('Sakeena | سكينة');
-      }
-  });
-  ```
-- هذا يسمح للمستخدمة بمتابعة وقت الجلسة حتى لو انتقلت لتبويب آخر أو تطبيق آخر في جهازها.
+1. **المزامنة السحابية اللحظية (`initCloudSyncForMonth`):** تستمع الخدمة عبر `onSnapshot` لأي تحديثات على مستند الشهر السحابي `users/{uid}/weeklyTasks/{monthKey}` وتحدث الـ Signal والكاش المحلي فورياً.
+2. **الترحيل التلقائي الدفعي (`migrateLocalTasksIfNeeded`):** عند تسجيل دخول المستخدمة لأول مرة، تفحص الخدمة مفاتيح الذاكرة المحلية القديمة `sakeena_planner_v2_*` وترفعها دفعة واحدة إلى Firestore باستخدام `writeBatch` لتوفير استهلاك الشبكة.
+3. **هندسة دائرة التقدم (SVG Progress Math):** محيط دائرة التايمر نصف قطرها $r = 110$:
+   $$\text{Circumference} = 2 \times \pi \times 110 \approx 691.15$$
+   ويتم حساب إزاحة خط الـ SVG لحظياً:
+   $$\text{strokeDashoffset} = 691.15 - \left(\frac{\text{progressPercent}}{100} \times 691.15\right)$$
+4. **توليد الصوت التخليقي الداخلي (Web Audio API):**
+   - **صوت المطر:** استخدام Brownian Noise مدمج بمرشح `bandpass` بتردد $600\text{ Hz}$ و $Q = 0.7$.
+   - **الهمس البني (Brown Noise):** استخدام مرشح `lowpass` بتردد $280\text{ Hz}$ للتركيز العميق.
+   - **رنين جرس السكينة:** توليد نغمة $528\text{ Hz}$ (تردد الشفاء والسكينة) و $660\text{ Hz}$ مع توافقيات $1056\text{ Hz}$ و $1320\text{ Hz}$ بانحسار أسي ناعم (`exponentialRampToValueAtTime`).
+5. **تحديث عنوان التاب بالعد التنازلي:** باستخدام خدمة `Title`، يرى المستخدم العد التنازلي المباشر حتى لو كان يتصفح تبويباً آخر (`🌿 24:59 | سكينة`).
 
 ---
 
-## 📋 جدول مقارنة الـ Signals وحالات التخزين
+## 6. خدمة المساعد الذكي: `AiAssistantService` & Models
+- **مسار ملف الخدمة:** `src/app/Services/ai-assistant.service.ts`
+- **مسار ملف النموذج:** `src/app/Models/ai-assistant.ts`
+- **المسؤولية:** البنية التحتية الجاري تطويرها لمساعد سكينة الذكي؛ لاستقبال الأوامر الصوتية والنصية بالعامية المصرية وترجمتها تلقائياً إلى مهام يومية مجدولة بمواقيت الصلاة، أحداث تقويم شهرية، أو بنود مصروفات مالية.
 
-| الخدمة (Service) | الـ Signals الرئيسية | التخزين المحلي (LocalStorage) | التخزين السحابي (Cloud Firestore) | ميزات حصرية |
+### أ. نموذج البيانات المعماري (`src/app/Models/ai-assistant.ts`)
+
+```typescript
+export type PrayerSlot = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha' | 'general';
+export type PriorityLevel = 'high' | 'medium' | 'low';
+export type BudgetCategory = 'needs' | 'wants';
+
+export interface DailyTaskAction {
+    title: string;
+    date: string; // YYYY-MM-DD
+    prayerSlot: PrayerSlot;
+    priority: PriorityLevel;
+}
+
+export interface MonthlyEventAction {
+    title: string;
+    date: string; // YYYY-MM-DD
+    note?: string;
+}
+
+export interface ExpenseAction {
+    title: string;
+    amount: number;
+    category: BudgetCategory;
+    date: string; // YYYY-MM-DD
+}
+
+export interface AiParsedResponse {
+    replyMessage: string; // رد ودي بالعامية المصرية يؤكد اللي اتنفذ
+    dailyTasks: DailyTaskAction[];
+    monthlyEvents: MonthlyEventAction[];
+    expenses: ExpenseAction[];
+}
+```
+
+### ب. الهيكل البرمجي والوظيفة المستقبلية
+- صُمم نموذج `AiParsedResponse` ليكون المخرج المتوقع عند استدعاء Gemini API.
+- عندما ترسل المستخدمة أمراً مثل: *"فكريني أراجع سورة الكهف بعد الفجر يوم الجمعة، وصرفت 150 جنيه قهوة، وعندي امتحان يوم 25 في الشهر"*:
+  1. تقوم الخدمة بإرسال النص مع تعليمات النظام (System Prompt) المخصصة لهوية سكينة.
+  2. يُرجع الذكاء الاصطناعي كائن JSON مطابق لـ `AiParsedResponse`.
+  3. يتم تفريق الإجراءات فورياً: إرسال `dailyTasks` لـ `WeeklyPlannerService`، وإرسال `monthlyEvents` لـ `MonthStateService`، وإرسال `expenses` لـ `Budgets` دون أي تدخل يدوي معقد من المستخدمة.
+
+---
+
+## 📋 جدول المقارنة الشامل ومصفوفة التخزين والـ Signals
+
+| الخدمة (Service) | الـ Signals الأساسية | التخزين المحلي (LocalStorage) | التخزين السحابي (Cloud Firestore) | الميزات الحصرية |
 | :--- | :--- | :--- | :--- | :--- |
-| **`AuthService`** | `currentUser`<br/>`isLoggedIn`<br/>`isLoading` | يتم إدارته داخلياً عبر Firebase IndexedDB | مجموعة `users/{uid}` مع حفظ `createdAt` | دعم Google + Apple OAuth مع تحويل `toSignal` |
-| **`MonthStateService`** | `currentDate`<br/>`currentMonthKey`<br/>`currentMonthLabel` | مفتاح `sakeena_selected_month` | غير مطلوب (حالة جلسة تشغيلية) | الحقيقة المركزية الوحيدة للتقويم، تسمية عربية للأشهر |
-| **`PlannerUser`** | `userName`<br/>`userIntention` | `sakeena_user_name`<br/>`sakeena_user_intention` | حقول `plannerName` و `plannerIntention` في `users/{uid}` | مزامنة مزدوجة تلقائية، صفر تأخير في الواجهة (Zero Latency) |
-| **`WeeklyPlannerService`** | `tasks`<br/>`timerMode`<br/>`remainingSeconds`<br/>`progressPercent`<br/>`ambientSound` | مفاتيح دورية: `sakeena_planner_v2_{YYYY-MM}` | قابل للتوسيع | محرك Web Audio تخليقي كامل، تحديث عنوان التاب، توزيع مواقيت الصلاة |
+| **`AuthService`** | `currentUser`<br/>`isLoggedIn`<br/>`isLoading` | إدارة ذاتية عبر IndexedDB | مستند `users/{uid}` | تحويل `toSignal`، دعم Google + Apple OAuth |
+| **`MonthStateService`** | `currentDate`<br/>`currentMonthKey`<br/>`currentMonthLabel` | مفتاح `sakeena_selected_month` | غير مطلوب (حالة تشغيلية) | الحقيقة المركزية الوحيدة للتقويم، أسماء الأشهر العربية |
+| **`PlannerUser`** | `userName`<br/>`userIntention` | `sakeena_user_name`<br/>`sakeena_user_intention` | حقول `plannerName` و `plannerIntention` | تحميل فوري بدون تأخير (Zero Latency) |
+| **`PlannerCloudService`** | تنتج `WritableSignal<T>` عامة متزامنة | مسارات ديناميكية حسب المكون | مسارات ديناميكية تحت `users/{uid}/*` | محرك عام `createSyncedState`، منع التكرار، ترحيل تلقائي |
+| **`WeeklyPlannerService`** | `tasks`<br/>`timerMode`<br/>`remainingSeconds`<br/>`progressPercent`<br/>`ambientSound` | مفاتيح دورية: `sakeena_planner_v2_{YYYY-MM}` | مجموعة `users/{uid}/weeklyTasks/{monthKey}` | محرك Web Audio تخليقي كامل، تزامن لحظي بـ `onSnapshot`، وتحديث عنوان التاب |
+| **`AiAssistantService`** | قيد التطوير | - | - | تحليل الأوامر بالعامية المصرية وتوزيع المهام والمصاريف تلقائياً |
 
 ---
 
 > [!NOTE]
-> هذا الملف تم إنشاؤه وتوثيقه ليغطي كافة متطلبات التحليل المعماري، أو رفعه إلى **NotebookLM** أو استخدامه كمرجع هندسي رسمي لفريق التطوير.
+> تم تحديث وتوثيق كافة الخدمات الستة أعلاه بنسبة 100% لتكون المرجع الشامل لفريق التطوير، وجاهزة تماماً للرفع إلى **NotebookLM** أو استخدامها في توثيق المشروع.

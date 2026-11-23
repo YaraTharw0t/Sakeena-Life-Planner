@@ -1,0 +1,222 @@
+@if (!isCoverPage()) {
+<!-- أزرار التحكم العائمة في أي صفحة -->
+<div class="sakeena-fab-stack">
+    <!-- زرار تفعيل وضع النداء "يا سكينة" -->
+    <button type="button" class="sakeena-wake-btn" [class.active]="aiService.isWakeWordEnabled()"
+        (click)="aiService.toggleWakeWordMode()"
+        [title]="aiService.isWakeWordEnabled() ? 'وضع النداء مفعّل: قولي يا سكينة في أي وقت' : 'تفعيل النداء الصوتي: يا سكينة'">
+        {{ aiService.isWakeWordEnabled() ? '👂' : '🔇' }}
+    </button>
+
+    <!-- الزرار الرئيسي لفتح/إغلاق الشات -->
+    <button type="button" class="sakeena-ai-fab" (click)="toggleChat()"
+        [attr.aria-label]="isOpen() ? 'إغلاق مساعد سكينة' : 'فتح مساعد سكينة الذكي'">
+        @if (isOpen()) {
+        <span>✕</span>
+        } @else {
+        <span>✨</span>
+        }
+    </button>
+</div>
+
+<!-- نافذة المساعد الذكي -->
+@if (isOpen()) {
+<div class="sakeena-ai-panel" dir="rtl">
+    <div class="ai-header">
+        <div class="ai-title">
+            <span class="ai-badge">🌿</span>
+            <div>
+                <h4>مساعد سكينة الذكي</h4>
+                <small>
+                    {{ aiService.isWakeWordEnabled() ? '👂 وضع "يا سكينة" مفعّل في الخلفية' : 'اضغطي مطوّلاً على المايك
+                    أو اكتبي طلبك' }}
+                </small>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button type="button" class="close-btn" (click)="aiService.toggleWakeWordMode()"
+                [title]="aiService.isWakeWordEnabled() ? 'إيقاف النداء الصوتي' : 'تفعيل النداء الصوتي (يا سكينة)'">
+                {{ aiService.isWakeWordEnabled() ? '👂' : '💤' }}
+            </button>
+            <button type="button" class="close-btn" (click)="aiService.toggleVoiceReply()"
+                [title]="aiService.isVoiceReplyEnabled() ? 'كتم الرد الصوتي' : 'تفعيل الرد الصوتي'">
+                {{ aiService.isVoiceReplyEnabled() ? '🔊' : '🔇' }}
+            </button>
+            <button type="button" class="close-btn" (click)="toggleChat()">✕</button>
+        </div>
+    </div>
+
+    <div class="ai-body">
+        <!-- شريط تنبيه أثناء الضغط على المايك -->
+        @if (aiService.isListening()) {
+        <div class="ai-status recording-banner">
+            <span class="rec-dot"></span>
+            <span>باسمعك دلوقتي... شيلي إيدك من على المايك أول ما تخلصي للإرسال فوراً</span>
+        </div>
+        }
+
+        <!-- أمثلة سريعة للتجربة -->
+        @if (!lastResponse() && !aiService.isProcessing() && !aiService.isListening()) {
+        <div class="quick-prompts">
+            <p class="hint-label">جربي تقولي أو تختاري مثلاً:</p>
+            <button type="button" class="chip"
+                (click)="useQuickPrompt('فكريني أراجع سورة الكهف بعد الفجر بكرة، وصرفت 120 جنيه قهوة')">
+                "فكريني أراجع سورة الكهف بعد الفجر بكرة، وصرفت 120 جنيه قهوة"
+            </button>
+            <button type="button" class="chip"
+                (click)="useQuickPrompt('وزني أول الشهر 61 وآخر الشهر 64، وضيفي عادة شرب 2 لتر مية')">
+                "وزني أول الشهر 61 وآخر الشهر 64، وضيفي عادة شرب 2 لتر مية"
+            </button>
+        </div>
+        }
+
+        <!-- مؤشر التحميل -->
+        @if (aiService.isProcessing()) {
+        <div class="ai-status loading">
+            <span class="spinner"></span>
+            <span>جاري تحليل طلبك وترتيبه في البلانر...</span>
+        </div>
+        }
+
+        <!-- رسالة الخطأ إن وجدت -->
+        @if (aiService.errorMessage()) {
+        <div class="ai-status error">
+            ⚠️ {{ aiService.errorMessage() }}
+        </div>
+        }
+
+        <!-- رسالة النجاح -->
+        @if (successMessage()) {
+        <div class="ai-status success">
+            ✅ {{ successMessage() }}
+        </div>
+        }
+
+        <!-- نتيجة تنفيذ المساعد الشاملة -->
+        @if (lastResponse(); as res) {
+        <div class="ai-result-card">
+            @if (res.transcribedText) {
+            <p
+                style="margin: 0; font-size: 0.82rem; color: #5c665f; background: #f6f3ec; padding: 6px 10px; border-radius: 10px;">
+                🎙️ <strong>سمعتك بتقولي:</strong> "{{ res.transcribedText }}"
+            </p>
+            }
+
+            <p class="reply-text">🌿 {{ res.replyMessage }}</p>
+
+            @if (res.dailyTasks.length > 0) {
+            <div class="summary-group">
+                <strong>📋 مهام اتضافت للمخطط الأسبوعي:</strong>
+                <ul>
+                    @for (t of res.dailyTasks; track $index) {
+                    <li>{{ t.title }} — <span>{{ t.date }} ({{ t.prayerSlot }})</span></li>
+                    }
+                </ul>
+            </div>
+            }
+
+            @if (res.monthlyEvents.length > 0) {
+            <div class="summary-group">
+                <strong>📅 مواعيد اتضافت للتقويم الشهري:</strong>
+                <ul>
+                    @for (e of res.monthlyEvents; track $index) {
+                    <li>{{ e.title }} — <span>{{ e.date }}</span></li>
+                    }
+                </ul>
+            </div>
+            }
+
+            @if (res.expenses.length > 0 || res.budgetUpdates) {
+            <div class="summary-group">
+                <strong>💰 تحديثات الميزانية والمصاريف:</strong>
+                <ul>
+                    @if (res.budgetUpdates?.totalIncome !== undefined) {
+                    <li>تحديث الدخل: {{ res.budgetUpdates!.totalIncome }} ج.م</li>
+                    }
+                    @if (res.budgetUpdates?.allocatedSavings !== undefined) {
+                    <li>مبلغ التحويش: {{ res.budgetUpdates!.allocatedSavings }} ج.م</li>
+                    }
+                    @for (exp of res.expenses; track $index) {
+                    <li>{{ exp.title }}: {{ exp.amount }} ج.م ({{ exp.category === 'needs' ? 'أساسيات' : 'كماليات' }})
+                    </li>
+                    }
+                </ul>
+            </div>
+            }
+
+            @if (res.yearlyGoals.length > 0) {
+            <div class="summary-group">
+                <strong>🎯 أهداف اتضافت للسنة:</strong>
+                <ul>
+                    @for (g of res.yearlyGoals; track $index) {
+                    <li>{{ g.text }}</li>
+                    }
+                </ul>
+            </div>
+            }
+
+            @if (res.habitActions.length > 0) {
+            <div class="summary-group">
+                <strong>🌱 تحديثات العادات والوزن:</strong>
+                <ul>
+                    @for (h of res.habitActions; track $index) {
+                    <li>
+                        @if (h.actionType === 'set_weight_start') {
+                        وزن أول الشهر: {{ h.weightValue }} كجم
+                        } @else if (h.actionType === 'set_weight_end') {
+                        وزن آخر الشهر: {{ h.weightValue }} كجم
+                        } @else {
+                        {{ h.habitName }}
+                        }
+                    </li>
+                    }
+                </ul>
+            </div>
+            }
+
+            @if (res.timerAction; as timer) {
+            @if (timer.command) {
+            <div class="summary-group">
+                <strong>⏱️ مؤقت البومودورو:</strong>
+                <ul>
+                    <li>
+                        {{
+                        timer.command === 'start'
+                        ? 'تم تشغيل المؤقت'
+                        : timer.command === 'pause'
+                        ? 'تم إيقاف المؤقت مؤقتاً'
+                        : 'تم إعادة ضبط المؤقت'
+                        }}
+                        @if (timer.minutes) {
+                        <span>({{ timer.minutes }} دقيقة)</span>
+                        }
+                    </li>
+                </ul>
+            </div>
+            }
+            }
+        </div>
+        }
+    </div>
+
+    <!-- شريط الإدخال: الضغط المستمر للمايك + الكتابة اليدوية بزرار إرسال -->
+    <div class="ai-footer">
+        <button type="button" class="mic-btn" [class.listening]="aiService.isListening()"
+            (pointerdown)="aiService.startVoiceHold()" (contextmenu)="$event.preventDefault()"
+            title="اضغطي باستمرار للتحدث، وشيلي إيدك للإرسال">
+            {{ aiService.isListening() ? '🔴' : '🎙️' }}
+        </button>
+
+        <textarea rows="2" class="ai-input" [ngModel]="userInput()" (ngModelChange)="userInput.set($event)"
+            (keydown.enter)="$event.preventDefault(); sendMessage()"
+            [placeholder]="aiService.isListening() ? 'جاري تسجيل صوتك...' : 'اكتبي مهمتك أو مصروفك هنا...'"></textarea>
+
+        <button type="button" class="send-btn"
+            [disabled]="!userInput().trim() || aiService.isProcessing() || aiService.isListening()"
+            (click)="sendMessage()">
+            إرسال
+        </button>
+    </div>
+</div>
+}
+}
