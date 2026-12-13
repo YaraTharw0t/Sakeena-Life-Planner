@@ -3,17 +3,25 @@ export type PriorityLevel = 'high' | 'medium' | 'low';
 export type BudgetCategory = 'needs' | 'wants';
 export type GoalPillarId = 'spiritual' | 'career' | 'health' | 'family';
 
+export interface AiAlarm {
+    type: 'reminder' | 'persistent_alarm';
+    time: string; // HH:mm بنظام 24 ساعة
+}
+
 export interface DailyTaskAction {
     title: string;
     date: string; // YYYY-MM-DD
     prayerSlot: PrayerSlot;
     priority: PriorityLevel;
+    alarm?: AiAlarm | null;
+    repeat?: { days: string[]; until: string } | null; // days: sun..sat
 }
 
 export interface MonthlyEventAction {
     title: string;
     date: string; // YYYY-MM-DD
     note?: string;
+    alarm?: AiAlarm | null;
 }
 
 export interface ExpenseAction {
@@ -55,4 +63,6 @@ export interface AiParsedResponse {
     yearlyGoals: YearlyGoalAction[];
     habitActions: HabitAction[];
     timerAction?: TimerAction;
+    listenAction?: 'quran' | 'music' | 'stop';
+    completeTasks?: { query: string; date: string | null; completed?: boolean }[];
 }

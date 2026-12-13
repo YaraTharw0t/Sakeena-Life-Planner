@@ -1,0 +1,38 @@
+@if (reminders.activeAlerts().length > 0) {
+<div class="rb-stack" dir="rtl">
+    @for (alert of reminders.activeAlerts(); track alert.taskId) {
+    <div class="rb-card" [class.rb-persistent]="alert.persistent">
+        <div class="rb-text">
+            <strong>{{ alert.persistent ? '⏰ منبه' : '🌿 تذكير' }} {{ alert.time }}</strong>
+            <span>{{ alert.title }}</span>
+            @if (alert.originalTime && alert.originalTime !== alert.time) {
+            <small class="rb-original">الميعاد الأصلي: {{ alert.originalTime }}</small>
+            }
+        </div>
+        <div class="rb-actions">
+            <button type="button" class="rb-ok" (click)="reminders.acknowledge(alert.taskId)">
+                تمام
+            </button>
+            <button type="button" class="rb-snooze" (click)="reminders.snooze(alert.taskId, 5)">
+                بعد 5 دقايق
+            </button>
+        </div>
+    </div>
+    }
+</div>
+}
+
+@if (reminders.snoozedAlerts().length > 0) {
+<div #stack class="rb-snoozed-stack" dir="rtl" [class.rb-dragging]="dragging()" [style.left.px]="pos()?.x"
+    [style.top.px]="pos()?.y" [style.bottom]="pos() ? 'auto' : null" (pointerdown)="startDrag($event, stack)"
+    (pointermove)="onDrag($event, stack)" (pointerup)="endDrag($event, stack)" (pointercancel)="endDrag($event, stack)">
+    @for (item of reminders.snoozedAlerts(); track item.taskId) {
+    <div class="rb-chip">
+        <span class="rb-chip-time">⏳ {{ remaining(item.until) }}</span>
+        <span class="rb-chip-title">{{ item.title }}</span>
+        <button type="button" class="rb-chip-close" (click)="reminders.acknowledge(item.taskId)"
+            aria-label="إلغاء التأجيل">✕</button>
+    </div>
+    }
+</div>
+}

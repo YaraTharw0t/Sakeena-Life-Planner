@@ -1,11 +1,9 @@
-import { Injectable, inject, signal, effect, Signal, WritableSignal } from '@angular/core';
+import { Injectable, inject, signal, effect, Injector, runInInjectionContext, Signal, WritableSignal } from '@angular/core';
 import {
     Firestore,
     doc,
     setDoc,
-    getDoc,
-    onSnapshot,
-    Unsubscribe
+    onSnapshot
 } from '@angular/fire/firestore';
 import { AuthService } from './auth.service';
 
@@ -26,10 +24,11 @@ export interface SyncedStateOptions<T> {
 export class PlannerCloudService {
     private firestore = inject(Firestore);
     private authService = inject(AuthService);
+    private injector = inject(Injector);
 
     /**
-     * تنشئ Signal متزامنة لحظياً بين LocalStorage و Cloud Firestore
-     * مع دعم Offline-first والـ Auto-Migration التلقائي عند أول تسجيل دخول
+     * تنشئ Signal متزامنة بين LocalStorage و Cloud Firestore
+     * ومبتكتبش في السحابة قبل ما تعرف اللي فيها
      */
     createSyncedState<T>(options: SyncedStateOptions<T>): {
         data: WritableSignal<T>;
@@ -38,41 +37,32 @@ export class PlannerCloudService {
         const initialLocal = this.readLocal<T>(options.localStorageKey(), options.defaultValue);
         const dataSignal = signal<T>(initialLocal);
 
-        let unsubscribe: Unsubscribe | null = null;
-        let isSyncingFromCloud = false;
+        // المسار اللي بياناته وصلت من السيرفر
+        let readyPath: string | null = null;
 
-        const writeCloud = async (uid: string, path: string, value: T) => {
+        const writeCloud = async (fullPath: string, value: T) => {
             try {
-                const ref = doc(this.firestore, `users/${uid}/${path}`);
                 await setDoc(
-                    ref,
-                    {
-                        payload: value,
-                        updatedAt: new Date().toISOString(),
-                    },
-                    { merge: true }
+                    doc(this.firestore, fullPath),
+                    // من غير merge: عشان الحاجة اللي بتتمسح تتمسح من السحابة كمان
+                    { payload: value, updatedAt: new Date().toISOString() }
                 );
             } catch (err) {
-                console.error(`خطأ أثناء الحفظ السحابي في ${path}:`, err);
+                console.error(`خطأ أثناء الحفظ السحابي في ${fullPath}:`, err);
             }
         };
 
         // مراقبة تغير المسار (مثل تغير الشهر) أو حالة تسجيل الدخول
-        effect(() => {
+        effect((onCleanup) => {
             const path = options.cloudPath();
             const localKey = options.localStorageKey();
             const user = this.authService.currentUser();
-
-            if (unsubscribe) {
-                unsubscribe();
-                unsubscribe = null;
-            }
+            readyPath = null;
 
             // 1. قراءة فورية من LocalStorage (أو من الـ legacyMigrator لو أول مرة)
             let localData = this.readLocal<T>(localKey, options.defaultValue);
-            const hasLocalKey = localStorage.getItem(localKey) !== null;
 
-            if (!hasLocalKey && options.legacyMigrator) {
+            if (localStorage.getItem(localKey) === null && options.legacyMigrator) {
                 const migrated = options.legacyMigrator();
                 if (migrated !== null) {
                     localData = migrated;
@@ -82,54 +72,58 @@ export class PlannerCloudService {
 
             dataSignal.set(localData);
 
-            // 2. إذا لم تكن مسجلة دخول، نكتفي بالـ LocalStorage
+            // 2. لو مش مسجلة دخول، نكتفي بالـ LocalStorage
             if (!user || !path) return;
 
-            const docRef = doc(this.firestore, `users/${user.uid}/${path}`);
+            const fullPath = `users/${user.uid}/${path}`;
 
-            // 3. الاستماع اللحظي + Auto-Migration للسحابة إذا كانت فارغة
-            unsubscribe = onSnapshot(
-                docRef,
-                async (snapshot) => {
-                    isSyncingFromCloud = true;
-                    try {
-                        if (snapshot.exists() && snapshot.data()?.['payload'] !== undefined) {
-                            const cloudPayload = snapshot.data()['payload'] as T;
-                            dataSignal.set(cloudPayload);
-                            localStorage.setItem(localKey, JSON.stringify(cloudPayload));
-                        } else {
-                            // السحابة فاضية لهذا المسار -> ارفع البيانات المحلية الحالية تلقائياً (Auto-Migration)
-                            const currentLocal = dataSignal();
-                            await writeCloud(user.uid, path, currentLocal);
-                        }
-                    } finally {
-                        setTimeout(() => {
-                            isSyncingFromCloud = false;
-                        }, 0);
+            // 3. الاستماع اللحظي
+            const unsubscribe = runInInjectionContext(this.injector, () => onSnapshot(
+                doc(this.firestore, fullPath),
+                { includeMetadataChanges: true },
+                (snapshot) => {
+                    const fromServer = !snapshot.metadata.fromCache;
+                    const payload = snapshot.data()?.['payload'] as T | undefined;
+
+                    if (payload !== undefined) {
+                        dataSignal.set(payload);
+                        localStorage.setItem(localKey, JSON.stringify(payload));
+                    } else if (fromServer && readyPath !== fullPath && localStorage.getItem(localKey) !== null) {
+                        // السيرفر أكد إن المسار فاضي: نرفع البيانات المحلية
+                        writeCloud(fullPath, dataSignal());
+                    }
+
+                    if (fromServer) {
+                        readyPath = fullPath;
                     }
                 },
                 (error) => {
                     console.error(`خطأ في المزامنة اللحظية (${path}):`, error);
                 }
-            );
-        }, { allowSignalWrites: true });
+            ));
+            // بيقفل الـ listener لما الشهر يتغير أو تخرجي من الصفحة
+            onCleanup(() => unsubscribe());
+        });
 
-        // دالة الحفظ اليدوية أو التلقائية عند أي تعديل من المستخدمة
         const save = async (newValue?: T): Promise<void> => {
             const valueToSave = newValue !== undefined ? newValue : dataSignal();
+            const user = this.authService.currentUser();
+            const path = options.cloudPath();
+            const fullPath = user && path ? `users/${user.uid}/${path}` : null;
+
+            // منكتبش فوق السحابة قبل ما بياناتها توصل
+            if (fullPath && readyPath !== fullPath) {
+                console.warn('البيانات لسه بتتحمل، التعديل ما اتحفظش:', path);
+                return;
+            }
+
             if (newValue !== undefined) {
                 dataSignal.set(newValue);
             }
+            localStorage.setItem(options.localStorageKey(), JSON.stringify(valueToSave));
 
-            const localKey = options.localStorageKey();
-            localStorage.setItem(localKey, JSON.stringify(valueToSave));
-
-            if (isSyncingFromCloud) return;
-
-            const user = this.authService.currentUser();
-            const path = options.cloudPath();
-            if (user && path) {
-                await writeCloud(user.uid, path, valueToSave);
+            if (fullPath) {
+                await writeCloud(fullPath, valueToSave);
             }
         };
 

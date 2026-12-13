@@ -1,4 +1,4 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { Injectable, Injector, inject, signal, computed, runInInjectionContext } from '@angular/core';
 import {
     Auth,
     GoogleAuthProvider,
@@ -25,6 +25,7 @@ export interface PlannerUser {
 export class AuthService {
     private auth = inject(Auth);
     private firestore = inject(Firestore);
+    private injector = inject(Injector);
 
     // مراقبة حالة المستخدم لحظياً من Firebase وتحويلها لـ Signal
     private firebaseUser = toSignal(user(this.auth), { initialValue: null });
@@ -48,7 +49,10 @@ export class AuthService {
         this.isLoading.set(true);
         try {
             const provider = new GoogleAuthProvider();
-            const credential = await signInWithPopup(this.auth, provider);
+            provider.setCustomParameters({ prompt: 'select_account' });
+            const credential = await runInInjectionContext(this.injector, () =>
+                signInWithPopup(this.auth, provider)
+            );
             await this.syncUserProfile(credential.user);
         } finally {
             this.isLoading.set(false);
@@ -61,7 +65,9 @@ export class AuthService {
             const provider = new OAuthProvider('apple.com');
             provider.addScope('email');
             provider.addScope('name');
-            const credential = await signInWithPopup(this.auth, provider);
+            const credential = await runInInjectionContext(this.injector, () =>
+                signInWithPopup(this.auth, provider)
+            );
             await this.syncUserProfile(credential.user);
         } finally {
             this.isLoading.set(false);
@@ -69,13 +75,24 @@ export class AuthService {
     }
 
     async logout(): Promise<void> {
-        await signOut(this.auth);
+        await runInInjectionContext(this.injector, () => signOut(this.auth));
+
+        // مسح بيانات سكينة من المتصفح
+        Object.keys(localStorage)
+            .filter(key => /^(sakeena_|sakina_|monthly_planner_|events_)/.test(key))
+            .forEach(key => localStorage.removeItem(key));
+
+        // إعادة تحميل الموقع عشان البيانات تتمسح من الشاشة كمان
+        window.location.assign('/');
     }
 
     // إنشاء أو تحديث بروفايل المستخدمة في Firestore تحت users/{uid}
+    // كل نداء لـ Firebase جوه runInInjectionContext عشان يختفي تحذير "outside injection context"
     private async syncUserProfile(fbUser: User): Promise<void> {
-        const userRef = doc(this.firestore, `users/${fbUser.uid}`);
-        const snapshot = await getDoc(userRef);
+        const userRef = runInInjectionContext(this.injector, () =>
+            doc(this.firestore, `users/${fbUser.uid}`)
+        );
+        const snapshot = await runInInjectionContext(this.injector, () => getDoc(userRef));
 
         const userData: PlannerUser = {
             uid: fbUser.uid,
@@ -85,6 +102,6 @@ export class AuthService {
             ...(snapshot.exists() ? {} : { createdAt: new Date().toISOString() })
         };
 
-        await setDoc(userRef, userData, { merge: true });
+        await runInInjectionContext(this.injector, () => setDoc(userRef, userData, { merge: true }));
     }
 }

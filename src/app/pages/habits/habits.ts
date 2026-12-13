@@ -84,7 +84,7 @@ export class Habits {
     if (needsUpdate) {
       this.monthlyData.set(normalized);
     }
-  }, { allowSignalWrites: true });
+  });
 
   getEmptyMonthData(monthKey: string = ''): MonthlyGoalData {
     return {

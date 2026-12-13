@@ -2,6 +2,7 @@
     padding: 24px;
     direction: rtl;
     font-family: inherit;
+    width: 70%;
     margin: 0 auto;
 }
 
@@ -51,9 +52,10 @@
     transform: scale(1.05);
 }
 
+/* minmax(0, 1fr) يمنع النص الطويل من توسيع العمود */
 .calendar-container .weekdays-grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     text-align: center;
     font-weight: 700;
     margin-bottom: 12px;
@@ -63,11 +65,12 @@
 
 .calendar-container .days-grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 12px;
 }
 
 .calendar-container .days-grid .day-cell {
+    min-width: 0;
     min-height: 100px;
     background: #ffffff;
     border: 1px solid rgba(0, 0, 0, 0.05);
@@ -137,10 +140,67 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    overflow: hidden;
+    min-width: 0;
+}
+
+/* الخلية اللي الماوس عليها تطلع فوق باقي الخلايا عشان التلميح ما يتغطاش */
+.calendar-container .days-grid .day-cell:hover {
+    z-index: 20;
+}
+
+/* حاوية الـ badge + التلميح */
+.calendar-container .days-grid .day-cell .events-preview .event-chip {
+    position: relative;
+    min-width: 0;
+}
+
+/* التلميح اللي بيظهر بالنص كامل عند الوقوف بالماوس */
+.calendar-container .days-grid .day-cell .events-preview .event-chip .event-tooltip {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translate(-50%, -4px);
+    width: max-content;
+    max-width: 260px;
+    padding: 10px 14px;
+    background: #21352a;
+    color: #f4efe6;
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.7;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: 12px;
+    border-right: 3px solid #c29342;
+    box-shadow: 0 10px 28px rgba(33, 53, 42, 0.28);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+    z-index: 30;
+}
+
+/* السهم الصغير فوق التلميح */
+.calendar-container .days-grid .day-cell .events-preview .event-chip .event-tooltip::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    margin-left: -6px;
+    border: 6px solid transparent;
+    border-bottom-color: #21352a;
+}
+
+.calendar-container .days-grid .day-cell .events-preview .event-chip:hover .event-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
 }
 
 .calendar-container .days-grid .day-cell .events-preview .event-badge {
+    display: block;
+    max-width: 100%;
     background: #e8f5ed;
     color: #245840;
     font-size: 0.78rem;
@@ -212,6 +272,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     padding: 8px 10px;
     border-radius: 8px;
     margin-bottom: 6px;
@@ -220,7 +281,15 @@
     color: #2c3e35;
 }
 
+/* النص الطويل يلف على أكتر من سطر جوه المودال بدل ما يخرج بره */
+.event-modal-backdrop .event-modal .events-list .event-item .event-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .event-modal-backdrop .event-modal .events-list .event-item .delete-btn {
+    flex-shrink: 0;
     background: transparent;
     border: none;
     color: #d90429;
@@ -243,6 +312,7 @@
 
 .event-modal-backdrop .event-modal .add-event-box input {
     flex: 1;
+    min-width: 0;
     padding: 10px 14px;
     border: 1.5px solid #dbe3dd;
     border-radius: 10px;
@@ -339,6 +409,11 @@
         line-height: 1.1;
     }
 
+    /* على الموبايل مفيش hover، والنص الكامل بيتشاف من المودال */
+    .calendar-container .days-grid .day-cell .events-preview .event-chip .event-tooltip {
+        display: none;
+    }
+
     .event-modal-backdrop .event-modal {
         width: 94%;
         padding: 18px 14px;
@@ -368,4 +443,36 @@
     .calendar-container .weekdays-grid .weekday-cell {
         font-size: 0.68rem;
     }
+}
+
+
+/* ===== منبه الموعد ===== */
+.event-modal-backdrop .event-modal .alarm-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+}
+
+.event-modal-backdrop .event-modal .alarm-row select,
+.event-modal-backdrop .event-modal .alarm-row input[type="time"] {
+    padding: 7px 10px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    background: #fff;
+}
+
+.event-alarm-tag {
+    display: inline-block;
+    margin-inline-start: 6px;
+    padding: 1px 8px;
+    font-size: 0.72rem;
+    color: #7a5a1c;
+    background: rgba(201, 162, 74, 0.2);
+    border-radius: 999px;
+    white-space: nowrap;
 }

@@ -1,0 +1,49 @@
+@if (visible()) {
+<div class="ps-backdrop" role="dialog" aria-modal="true" aria-labelledby="ps-title">
+    <div class="ps-card" dir="rtl">
+        <div class="ps-glow ps-glow-gold"></div>
+        <div class="ps-glow ps-glow-green"></div>
+
+        <div class="ps-content">
+            <div class="ps-badge">{{ isEdit() ? '✏️ تعديل بياناتي' : '✨ خطوة سريعة قبل ما نبدأ' }}</div>
+            <h2 id="ps-title">{{ isEdit() ? 'بياناتك' : 'عرّفنا على نفسك 🌿' }}</h2>
+            <p class="ps-sub">عشان تتكلم معاك سكينة بالصيغة المناسبة، وتحتفل معاك في عيد ميلادك.</p>
+
+            <div class="ps-section">
+                <span class="ps-label">أنا:</span>
+                <div class="ps-genders">
+                    <button type="button" class="ps-gender" [class.selected]="gender() === 'female'"
+                        (click)="gender.set('female')">
+                        <span class="ps-emoji">👩</span>
+                        <strong>بنت</strong>
+                        <small>تظهر معاكِ سكينة</small>
+                    </button>
+                    <button type="button" class="ps-gender" [class.selected]="gender() === 'male'"
+                        (click)="gender.set('male')">
+                        <span class="ps-emoji">👨</span>
+                        <strong>ولد</strong>
+                        <small>يظهر معاك سكين</small>
+                    </button>
+                </div>
+            </div>
+
+            <div class="ps-section">
+                <label class="ps-label" for="ps-birth">تاريخ ميلادك 🎂 <span
+                        class="ps-optional">(اختياري)</span></label>
+                <input id="ps-birth" type="date" class="ps-date" [min]="minDate" [max]="maxDate" [ngModel]="birthDate()"
+                    (ngModelChange)="birthDate.set($event)" />
+                @if (dateInvalid()) {
+                <p class="ps-error">التاريخ ده مش منطقي، راجعيه تاني.</p>
+                }
+            </div>
+
+            <button type="button" class="ps-save" [disabled]="!canSave()" (click)="save()">
+                {{ saving() ? 'بنحفظ...' : (isEdit() ? 'حفظ التعديل' : 'يلا نبدأ 🚀') }}
+            </button>
+            @if (isEdit()) {
+            <button type="button" class="ps-cancel" (click)="cancel()">إلغاء</button>
+            }
+        </div>
+    </div>
+</div>
+}

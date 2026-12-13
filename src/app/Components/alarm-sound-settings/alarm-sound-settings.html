@@ -1,0 +1,49 @@
+<button type="button" class="ass-trigger" (click)="toggle()" title="صوت المنبه الملح" aria-label="صوت المنبه الملح">
+    🔔
+</button>
+
+@if (isOpen()) {
+<div class="ass-backdrop" (click)="close()"></div>
+
+<div class="ass-panel" dir="rtl">
+    <div class="ass-header">
+        <strong>صوت المنبه الملح ⏰</strong>
+        <button type="button" class="ass-close" (click)="close()" aria-label="إغلاق">✕</button>
+    </div>
+
+    <div class="ass-list">
+        @for (tone of sound.tones; track tone.id) {
+        <div class="ass-row" [class.ass-selected]="sound.selected() === tone.id">
+            <label class="ass-label">
+                <input type="radio" name="alarmTone" [checked]="sound.selected() === tone.id"
+                    (change)="sound.setTone(tone.id)" />
+                <span>{{ tone.label }}</span>
+            </label>
+            <button type="button" class="ass-play" (click)="sound.preview(tone.id)" title="تجربة">▶</button>
+        </div>
+        }
+
+        @if (sound.customName()) {
+        <div class="ass-row" [class.ass-selected]="sound.selected() === 'custom'">
+            <label class="ass-label">
+                <input type="radio" name="alarmTone" [checked]="sound.selected() === 'custom'"
+                    (change)="sound.setTone('custom')" />
+                <span class="ass-custom-name">🎵 {{ sound.customName() }}</span>
+            </label>
+            <button type="button" class="ass-play" (click)="sound.preview('custom')" title="تجربة">▶</button>
+            <button type="button" class="ass-remove" (click)="sound.removeCustom()" title="حذف النغمة">🗑</button>
+        </div>
+        }
+    </div>
+
+    <label class="ass-upload">
+        <input type="file" accept="audio/*" (change)="onFileChosen($event)" />
+        ⬆ ارفعي نغمة من عندك
+    </label>
+    <small class="ass-hint">الحد الأقصى 2 ميجا، والنغمة بتتحفظ على الجهاز ده بس.</small>
+
+    @if (sound.error()) {
+    <p class="ass-error">{{ sound.error() }}</p>
+    }
+</div>
+}

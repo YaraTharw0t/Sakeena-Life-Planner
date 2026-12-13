@@ -355,7 +355,7 @@
                 <div class="day-modal-form grid grid-cols-1 md:grid-cols-12 gap-2">
                     <input type="text" [(ngModel)]="newTaskTitle" (keyup.enter)="createTask()"
                         placeholder="اكتبي مهمة جديدة في هذا اليوم..."
-                        class="md:col-span-4 px-3.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-sm focus:outline-none focus:border-emerald-600" />
+                        class="md:col-span-5 px-3.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-sm focus:outline-none focus:border-emerald-600" />
 
                     <select [(ngModel)]="newTaskSlot"
                         class="md:col-span-2 px-2.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-xs md:text-sm text-stone-700">
@@ -372,19 +372,38 @@
                     </select>
 
                     <select [(ngModel)]="newTaskAlarmType"
-                        class="md:col-span-2 px-2.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-xs md:text-sm text-stone-700">
+                        class="md:col-span-3 px-2.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-xs md:text-sm text-stone-700">
                         <option value="none">بدون منبه</option>
                         <option value="reminder">تذكير 🔔</option>
                         <option value="persistent_alarm">منبه ملح ⏰</option>
                     </select>
 
                     @if (newTaskAlarmType !== 'none') {
-                    <input type="time" [(ngModel)]="newTaskAlarmTime"
-                        class="md:col-span-2 px-2.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-xs md:text-sm text-stone-700" />
+                    <div class="md:col-span-8 flex items-center gap-1 min-w-0 md:max-w-sm" dir="ltr">
+                        <select [ngModel]="alarmHour12"
+                            (ngModelChange)="setAlarmPart(+$event, alarmMinute, alarmPeriod)"
+                            class="flex-1 min-w-0 px-1.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-xs md:text-sm text-stone-700">
+                            @for (h of hours12; track h) {
+                            <option [value]="h">{{ h }}</option>
+                            }
+                        </select>
+                        <span class="text-stone-500">:</span>
+                        <select [ngModel]="alarmMinute" (ngModelChange)="setAlarmPart(alarmHour12, $event, alarmPeriod)"
+                            class="flex-1 min-w-0 px-1.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-xs md:text-sm text-stone-700">
+                            @for (m of minutes60; track m) {
+                            <option [value]="m">{{ m }}</option>
+                            }
+                        </select>
+                        <select [ngModel]="alarmPeriod" (ngModelChange)="setAlarmPart(alarmHour12, alarmMinute, $event)"
+                            class="flex-1 min-w-0 px-1.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-xs md:text-sm text-stone-700">
+                            <option value="AM">ص</option>
+                            <option value="PM">م</option>
+                        </select>
+                    </div>
                     }
 
                     <button (click)="createTask()"
-                        class="md:col-span-2 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm transition">
+                        class="md:col-span-4 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm transition">
                         + إضافة
                     </button>
                 </div>
@@ -439,8 +458,8 @@
                                         }
                                         @if (task.alarm.type !== 'none') {
                                         <span class="text-amber-700">
-                                            {{ task.alarm.type === 'persistent_alarm' ? '⏰' : '🔔' }} {{ task.alarm.time
-                                            }}
+                                            {{ task.alarm.type === 'persistent_alarm' ? '⏰' : '🔔' }} {{
+                                            formatAlarmTime(task.alarm.time) }}
                                         </span>
                                         }
                                     </div>

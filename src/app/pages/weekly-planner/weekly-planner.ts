@@ -35,6 +35,36 @@ export class WeeklyPlanner {
   newTaskAlarmType: AlarmType = 'none';
   newTaskAlarmTime = '09:00';
 
+  // منتقي وقت المنبه بنظام 12 ساعة (التخزين يفضل HH:mm بنظام 24)
+  readonly hours12 = Array.from({ length: 12 }, (_, i) => i + 1);
+  readonly minutes60 = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
+
+  get alarmHour12(): number {
+    return Number(this.newTaskAlarmTime.split(':')[0]) % 12 || 12;
+  }
+
+  get alarmMinute(): string {
+    return this.newTaskAlarmTime.split(':')[1] ?? '00';
+  }
+
+  get alarmPeriod(): 'AM' | 'PM' {
+    return Number(this.newTaskAlarmTime.split(':')[0]) >= 12 ? 'PM' : 'AM';
+  }
+
+  setAlarmPart(hour12: number, minute: string, period: 'AM' | 'PM'): void {
+    let h = hour12 % 12;
+    if (period === 'PM') h += 12;
+    this.newTaskAlarmTime = `${String(h).padStart(2, '0')}:${minute}`;
+  }
+
+  // عرض وقت المنبه بصيغة 12 ساعة (ص/م)
+  formatAlarmTime(time?: string): string {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(time ?? '');
+    if (!match) return time ?? '';
+    const hours = Number(match[1]);
+    return `${hours % 12 || 12}:${match[2]} ${hours >= 12 ? 'م' : 'ص'}`;
+  }
+
   readonly prayerSections: { key: PrayerSlot; label: string; icon: string }[] = [
     { key: 'fajr', label: 'بعد الفجر', icon: '🌅' },
     { key: 'dhuhr', label: 'بعد الظهر', icon: '☀️' },
@@ -53,7 +83,7 @@ export class WeeklyPlanner {
       } else {
         this.selectedWeekNumber.set(1);
       }
-    }, { allowSignalWrites: true });
+    });
   }
 
   monthWeeks = computed<WeekGroup[]>(() => {
@@ -150,7 +180,13 @@ export class WeeklyPlanner {
   }
 
   getTasksForSlot(slot: PrayerSlot): PlannerTask[] {
-    const slotTasks = this.selectedDayTasks().filter(t => t.timeSlot === slot);
+    const validSlots = this.prayerSections.map(s => s.key);
+
+    // أي مهمة وقتها فاضي أو غلط تتعرض في الفجر
+    const slotTasks = this.selectedDayTasks().filter(
+      t => (validSlots.includes(t.timeSlot) ? t.timeSlot : 'fajr') === slot
+    );
+
     const custom = slotTasks.filter(t => !t.isCoreHabit);
     const core = slotTasks.filter(t => t.isCoreHabit);
     return [...core, ...custom];

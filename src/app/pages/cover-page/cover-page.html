@@ -23,9 +23,18 @@
             <div class="auth-box" dir="rtl">
                 @if (authService.currentUser(); as user) {
                 <div class="user-badge">
-                    @if (user.photoURL) {
-                    <img [src]="user.photoURL" [alt]="user.displayName" class="user-avatar">
-                    }
+                    <!-- الحرف تحت، والصورة خلفية فوقه: لو وصلت بتغطيه، ولو فشلت بيفضل الحرف ظاهر -->
+                    <div class="relative w-9 h-9 shrink-0">
+                        <div
+                            class="absolute inset-0 flex items-center justify-center rounded-full bg-[#c29342] text-white text-sm font-bold">
+                            {{ (user.displayName || '؟').charAt(0) }}
+                        </div>
+                        @if (user.photoURL) {
+                        <div class="absolute inset-0 rounded-full bg-cover bg-center border border-white/30"
+                            [style.background-image]="'url(&quot;' + user.photoURL + '&quot;)'" role="img"
+                            [attr.aria-label]="user.displayName"></div>
+                        }
+                    </div>
                     <div class="user-status">متصلة بحساب: <strong>{{ user.displayName }}</strong></div>
                     <button type="button" class="logout-btn" (click)="authService.logout()">خروج</button>
                 </div>

@@ -1,0 +1,142 @@
+.rb-stack {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(94vw, 420px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 3000;
+}
+
+.rb-card {
+    background: #fffdf8;
+    border: 1px solid #d9e6dc;
+    border-right: 5px solid #2d5a3f;
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.rb-persistent {
+    border-right-color: #c2410c;
+    animation: rb-pulse 1.2s ease-in-out infinite;
+}
+
+.rb-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: #26362c;
+}
+
+.rb-text span {
+    font-size: 1rem;
+}
+
+.rb-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.rb-actions button {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.rb-ok {
+    background: #2d5a3f;
+    color: #fff;
+}
+
+.rb-snooze {
+    background: #eef2ee;
+    color: #2d5a3f;
+}
+
+@keyframes rb-pulse {
+
+    0%,
+    100% {
+        box-shadow: 0 8px 24px rgba(194, 65, 12, 0.25);
+    }
+
+    50% {
+        box-shadow: 0 8px 28px rgba(194, 65, 12, 0.55);
+    }
+}
+
+/* عدّاد المهام المؤجلة (تحت على الجنب) */
+.rb-snoozed-stack {
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 2900;
+    max-width: min(86vw, 300px);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.rb-snoozed-stack.rb-dragging {
+    cursor: grabbing;
+}
+
+.rb-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #fffdf8;
+    border: 1px solid #d9e6dc;
+    border-radius: 999px;
+    padding: 8px 12px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+    color: #26362c;
+    font-size: 0.88rem;
+}
+
+.rb-chip-time {
+    font-weight: 700;
+    color: #2d5a3f;
+    font-variant-numeric: tabular-nums;
+}
+
+.rb-chip-title {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rb-chip-close {
+    border: none;
+    background: transparent;
+    color: #7a8a80;
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 0 2px;
+}
+
+/* على الموبايل نرفعها فوق شريط التنقل السفلي */
+@media (max-width: 768px) {
+    .rb-snoozed-stack {
+        bottom: 84px;
+    }
+}
+
+.rb-original {
+    color: #7a8a80;
+    font-size: 0.8rem;
+}

@@ -1,4 +1,4 @@
-<div class="calendar-container max-w-5xl">
+<div class="calendar-container">
     <!-- رأس التقويم والتنقل -->
     <div class="calendar-header">
         <div class="month-selector">
@@ -29,8 +29,12 @@
 
             <!-- المواعيد المسجلة في اليوم -->
             <div class="events-preview">
-                @for (ev of day.events; track $index) {
-                <span class="event-badge">{{ ev }}</span>
+                @for (ev of day.eventItems; track $index) {
+                <div class="event-chip">
+                    <span class="event-badge">@if (ev.alarm.type !== 'none') { {{ ev.alarm.type === 'persistent_alarm' ?
+                        '⏰' : '🔔' }} }{{ ev.title }}</span>
+                    <span class="event-tooltip">{{ ev.title }}@if (ev.alarm.time) { — {{ ev.alarm.time }}}</span>
+                </div>
                 }
             </div>
             }
@@ -45,15 +49,32 @@
             <h3>مواعيد يوم {{ selectedDay.dayNumber }} {{ monthService.currentMonthLabel() }}</h3>
 
             <div class="events-list">
-                @if (selectedDay.events.length === 0) {
+                @if (selectedDay.eventItems.length === 0) {
                 <p class="empty-msg">لا توجد مواعيد مسجلة لهذا اليوم</p>
                 } @else {
-                @for (ev of selectedDay.events; track $index) {
+                @for (ev of selectedDay.eventItems; track $index) {
                 <div class="event-item">
-                    <span class="event-text">• {{ ev }}</span>
+                    <span class="event-text">• {{ ev.title }}
+                        @if (ev.alarm.type !== 'none') {
+                        <small class="event-alarm-tag">{{ ev.alarm.type === 'persistent_alarm' ? '⏰' : '🔔' }} {{
+                            ev.alarm.time }}</small>
+                        }
+                    </span>
                     <button class="delete-btn" (click)="deleteEvent($index, $event)" title="حذف الموعد">✕</button>
                 </div>
                 }
+                }
+            </div>
+
+            <div class="alarm-row">
+                <label for="alarm-type">المنبه:</label>
+                <select id="alarm-type" [(ngModel)]="newAlarmType">
+                    <option value="none">بدون منبه</option>
+                    <option value="reminder">تذكير 🔔</option>
+                    <option value="persistent_alarm">منبه ملح ⏰</option>
+                </select>
+                @if (newAlarmType !== 'none') {
+                <input type="time" [(ngModel)]="newAlarmTime" aria-label="وقت المنبه" />
                 }
             </div>
 

@@ -1,0 +1,144 @@
+.ass-trigger {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid #e2ddd3;
+    background: #f7f4ee;
+    cursor: pointer;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.ass-trigger:hover {
+    background: #ede8df;
+    transform: scale(1.06);
+}
+
+.ass-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 3050;
+}
+
+.ass-panel {
+    position: fixed;
+    top: 84px;
+    left: 24px;
+    width: min(92vw, 320px);
+    background: #fffdf8;
+    border: 1px solid #d9e6dc;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    z-index: 3100;
+    color: #26362c;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ass-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.ass-close {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: #7a8a80;
+    font-size: 1rem;
+}
+
+.ass-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ass-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: #f7f4ee;
+}
+
+.ass-row.ass-selected {
+    border-color: #2d5a3f;
+    background: #eef5ef;
+}
+
+.ass-label {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    min-width: 0;
+}
+
+.ass-label input {
+    accent-color: #2d5a3f;
+}
+
+.ass-custom-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ass-play,
+.ass-remove {
+    border: none;
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 4px 9px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.ass-upload {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px;
+    border: 1.5px dashed #2d5a3f;
+    border-radius: 12px;
+    color: #2d5a3f;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ass-upload input {
+    display: none;
+}
+
+.ass-hint {
+    color: #7a8a80;
+    text-align: center;
+}
+
+.ass-error {
+    margin: 0;
+    color: #b91c1c;
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+@media (max-width: 768px) {
+    .ass-panel {
+        top: 70px;
+        left: 14px;
+        right: 14px;
+        width: auto;
+    }
+}

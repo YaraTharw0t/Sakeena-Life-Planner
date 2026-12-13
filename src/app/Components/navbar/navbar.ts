@@ -4,10 +4,11 @@ import { AuthService } from '../../Services/auth.service'; // تأكدي من ا
 import { filter, map } from 'rxjs';
 import { NavigationEnd, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { AlarmSoundSettings } from '../alarm-sound-settings/alarm-sound-settings';
 
 @Component({
   selector: 'app-navbar',
-  imports: [],
+  imports: [AlarmSoundSettings],
   templateUrl: './navbar.html',
   styleUrl: './navbar.css',
 })

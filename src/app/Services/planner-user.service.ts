@@ -1,5 +1,4 @@
-import { Injectable, signal, inject, effect } from '@angular/core';
-import { Firestore, doc, setDoc, getDoc } from '@angular/fire/firestore';
+import { Injectable, signal, inject, effect, Injector, runInInjectionContext } from '@angular/core'; import { Firestore, doc, setDoc, getDoc } from '@angular/fire/firestore';
 import { AuthService } from './auth.service'; // تأكدي من اسم ومسار ملف AuthService عندك
 
 @Injectable({
@@ -8,6 +7,7 @@ import { AuthService } from './auth.service'; // تأكدي من اسم ومسا
 export class PlannerUser {
   private firestore = inject(Firestore);
   private authService = inject(AuthService);
+  private injector = inject(Injector);
 
   private initialName = localStorage.getItem('sakeena_user_name') || '';
   private initialIntention = localStorage.getItem('sakeena_user_intention') || '';
@@ -28,9 +28,9 @@ export class PlannerUser {
 
   private async loadUserFromCloud(uid: string, fallbackName: string): Promise<void> {
     try {
-      const userRef = doc(this.firestore, `users/${uid}`);
-      const snapshot = await getDoc(userRef);
-
+      const snapshot = await runInInjectionContext(this.injector, () =>
+        getDoc(doc(this.firestore, `users/${uid}`))
+      );
       if (snapshot.exists()) {
         const data = snapshot.data();
         const cloudName = data['plannerName'] || data['displayName'] || fallbackName;

@@ -1,4 +1,4 @@
-import { Injectable, signal, computed, effect, inject, OnDestroy } from '@angular/core';
+import { Injectable, signal, computed, effect, inject, Injector, runInInjectionContext, OnDestroy } from '@angular/core';
 import { PlannerTask, TaskPriority, TaskAlarmConfig, PrayerSlot } from '../Models/weekly-planner';
 import { MonthStateService } from './month-state.service';
 import { AuthService } from './auth.service';
@@ -10,6 +10,7 @@ import {
     getDoc,
     onSnapshot,
     writeBatch,
+    arrayUnion,
     Unsubscribe
 } from '@angular/fire/firestore';
 
@@ -23,14 +24,18 @@ export class WeeklyPlannerService implements OnDestroy {
     private monthState = inject(MonthStateService);
     private authService = inject(AuthService);
     private firestore = inject(Firestore);
+    private injector = inject(Injector);
 
     private readonly STORAGE_PREFIX = 'sakeena_planner_v2_';
     private readonly MIGRATION_FLAG_PREFIX = 'sakeena_tasks_migrated_';
 
-    // متغيرات التحكم في المزامنة السحابية ومنع التكرار اللانهائي
+    // متغيرات التحكم في المزامنة السحابية
     private unsubscribeSnapshot: Unsubscribe | null = null;
-    private isSyncingFromCloud = false;
     private migrationDoneForUid: string | null = null;
+    private loadedMonthKey = '';          // الشهر اللي مهامه موجودة حالياً في الـ signal
+    private cloudReady = false;           // هل بيانات الشهر وصلت من السيرفر؟
+    private pendingCoreDate: string | null = null; // أوراد مستنية بيانات السيرفر
+    private syncVersion = 0;              // لمنع فتح listener لشهر قديم
 
     // ==================== 1. جزء المهام والتخطيط ====================
     private tasksSignal = signal<PlannerTask[]>([]);
@@ -101,32 +106,18 @@ export class WeeklyPlannerService implements OnDestroy {
             const user = this.authService.currentUser();
 
             this.cleanupCloudListener();
+            this.cloudReady = false;
+            this.pendingCoreDate = null;
+            const version = ++this.syncVersion;
 
             if (user) {
-                this.initCloudSyncForMonth(user.uid, monthKey);
+                this.initCloudSyncForMonth(user.uid, monthKey, version);
             } else {
                 this.loadTasksFromStorage(monthKey);
             }
-        }, { allowSignalWrites: true });
-
-        // 2. حفظ التغييرات تلقائياً (محلياً + سحابياً إذا كانت مسجلة دخول)
-        effect(() => {
-            const monthKey = this.monthState.currentMonthKey();
-            const currentTasks = this.tasksSignal();
-            const user = this.authService.currentUser();
-
-            // تحديث الكاش المحلي دائماً لسرعة الفتح
-            localStorage.setItem(`${this.STORAGE_PREFIX}${monthKey}`, JSON.stringify(currentTasks));
-
-            // إذا التغيير جاي من السحابة نفسها، منرجعش نكتبه تاني في Firestore
-            if (this.isSyncingFromCloud) return;
-
-            if (user) {
-                this.saveTasksToCloud(user.uid, monthKey, currentTasks);
-            }
         });
 
-        // 3. تحديث عنوان التاب تلقائياً طول ما التايمر شغال
+        // 2. تحديث عنوان التاب تلقائياً طول ما التايمر شغال
         effect(() => {
             if (this.isRunning()) {
                 const modeIcon = this.timerMode() === 'focus' ? '🌿' : '☕';
@@ -139,7 +130,7 @@ export class WeeklyPlannerService implements OnDestroy {
 
     // ==================== دوال المزامنة السحابية والـ Auto-Migration ====================
 
-    private async initCloudSyncForMonth(uid: string, monthKey: string): Promise<void> {
+    private async initCloudSyncForMonth(uid: string, monthKey: string, version: number): Promise<void> {
         // تحميل فوري من الكاش المحلي عشان الشاشة متبقاش فاضية لحظة انتظار الشبكة
         this.loadTasksFromStorage(monthKey);
 
@@ -149,36 +140,42 @@ export class WeeklyPlannerService implements OnDestroy {
             await this.migrateLocalTasksIfNeeded(uid);
         }
 
-        // الاستماع اللحظي لتغييرات هذا الشهر في Firestore
-        const monthDocRef = doc(this.firestore, `users/${uid}/weeklyTasks/${monthKey}`);
-        this.unsubscribeSnapshot = onSnapshot(
+        // لو الشهر أو الحساب اتغير أثناء الانتظار، منكملش
+        if (version !== this.syncVersion) return;
+
+        const monthDocRef = this.docRef(`users/${uid}/weeklyTasks/${monthKey}`);
+        this.unsubscribeSnapshot = runInInjectionContext(this.injector, () => onSnapshot(
             monthDocRef,
+            { includeMetadataChanges: true },
             (snapshot) => {
-                this.isSyncingFromCloud = true;
-                try {
-                    if (snapshot.exists()) {
-                        const data = snapshot.data();
-                        const cloudTasks: PlannerTask[] = Array.isArray(data['tasks']) ? data['tasks'] : [];
-                        this.tasksSignal.set(cloudTasks);
-                        localStorage.setItem(`${this.STORAGE_PREFIX}${monthKey}`, JSON.stringify(cloudTasks));
-                    } else {
-                        // لو الشهر ده لسه ملوش داتا في السحابة، نرفع الداتا المحلية الحالية إن وجدت
-                        const localTasks = this.tasksSignal();
-                        if (localTasks.length > 0) {
-                            this.saveTasksToCloud(uid, monthKey, localTasks);
-                        }
+                const fromServer = !snapshot.metadata.fromCache;
+
+                if (snapshot.exists()) {
+                    const data = snapshot.data();
+                    const cloudTasks: PlannerTask[] = Array.isArray(data['tasks']) ? data['tasks'] : [];
+                    this.tasksSignal.set(cloudTasks);
+                    localStorage.setItem(`${this.STORAGE_PREFIX}${monthKey}`, JSON.stringify(cloudTasks));
+                } else if (fromServer && !this.cloudReady) {
+                    // السيرفر أكد إن الشهر فاضي: نرفع الداتا المحلية إن وجدت
+                    const localTasks = this.tasksSignal();
+                    if (localTasks.length > 0) {
+                        this.saveTasksToCloud(uid, monthKey, localTasks);
                     }
-                } finally {
-                    // تأخير بسيط قبل إعادة تفعيل الكتابة عشان الـ effect ميتفاعلش مع التحديث اللحظي
-                    setTimeout(() => {
-                        this.isSyncingFromCloud = false;
-                    }, 0);
+                }
+
+                if (fromServer) {
+                    this.cloudReady = true;
+                    if (this.pendingCoreDate) {
+                        const date = this.pendingCoreDate;
+                        this.pendingCoreDate = null;
+                        this.ensureCoreHabitsForDate(date);
+                    }
                 }
             },
             (error) => {
                 console.error('خطأ في المزامنة اللحظية للمهام:', error);
             }
-        );
+        ));
     }
 
     private async migrateLocalTasksIfNeeded(uid: string): Promise<void> {
@@ -200,9 +197,8 @@ export class WeeklyPlannerService implements OnDestroy {
                     try {
                         const parsedTasks: PlannerTask[] = JSON.parse(raw);
                         if (Array.isArray(parsedTasks) && parsedTasks.length > 0) {
-                            const targetDocRef = doc(this.firestore, `users/${uid}/weeklyTasks/${monthKey}`);
-                            const existingSnap = await getDoc(targetDocRef);
-
+                            const targetDocRef = this.docRef(`users/${uid}/weeklyTasks/${monthKey}`);
+                            const existingSnap = await runInInjectionContext(this.injector, () => getDoc(targetDocRef));
                             // نرفع البيانات المحلية فقط إذا كان المستند في السحابة فارغاً أو غير موجود
                             if (!existingSnap.exists() || !(existingSnap.data()?.['tasks']?.length)) {
                                 batch.set(
@@ -235,7 +231,7 @@ export class WeeklyPlannerService implements OnDestroy {
 
     private async saveTasksToCloud(uid: string, monthKey: string, tasks: PlannerTask[]): Promise<void> {
         try {
-            const monthDocRef = doc(this.firestore, `users/${uid}/weeklyTasks/${monthKey}`);
+            const monthDocRef = this.docRef(`users/${uid}/weeklyTasks/${monthKey}`);
             await setDoc(
                 monthDocRef,
                 {
@@ -250,6 +246,26 @@ export class WeeklyPlannerService implements OnDestroy {
         }
     }
 
+    // الحفظ بيحصل بس لما المستخدمة تعدّل بنفسها
+    private commit(update: (tasks: PlannerTask[]) => PlannerTask[]): void {
+        const user = this.authService.currentUser();
+        // منكتبش فوق السحابة قبل ما نعرف اللي فيها
+        if (user && !this.cloudReady) return;
+
+        const monthKey = this.loadedMonthKey;
+        this.tasksSignal.update(update);
+        const tasks = this.tasksSignal();
+        localStorage.setItem(`${this.STORAGE_PREFIX}${monthKey}`, JSON.stringify(tasks));
+
+        if (user) {
+            this.saveTasksToCloud(user.uid, monthKey, tasks);
+        }
+    }
+
+    private docRef(path: string) {
+        return runInInjectionContext(this.injector, () => doc(this.firestore, path));
+    }
+
     private cleanupCloudListener(): void {
         if (this.unsubscribeSnapshot) {
             this.unsubscribeSnapshot();
@@ -258,21 +274,26 @@ export class WeeklyPlannerService implements OnDestroy {
     }
 
     private loadTasksFromStorage(monthKey: string): void {
-        const raw = localStorage.getItem(`${this.STORAGE_PREFIX}${monthKey}`);
-        if (raw) {
-            try {
-                this.tasksSignal.set(JSON.parse(raw));
-            } catch {
-                this.tasksSignal.set([]);
-            }
-        } else {
-            this.tasksSignal.set([]);
+        this.loadedMonthKey = monthKey;
+        this.tasksSignal.set(this.readStoredTasks(monthKey));
+    }
+
+    private readStoredTasks(monthKey: string): PlannerTask[] {
+        try {
+            return JSON.parse(localStorage.getItem(`${this.STORAGE_PREFIX}${monthKey}`) ?? '[]');
+        } catch {
+            return [];
         }
     }
 
     // ==================== إدارة المهام اليومية والأوراد ====================
 
     ensureCoreHabitsForDate(dateStr: string): void {
+        if (this.authService.currentUser() && !this.cloudReady) {
+            this.pendingCoreDate = dateStr;
+            return;
+        }
+
         const existingForDate = this.tasksSignal().filter(t => t.date === dateStr && t.isCoreHabit);
         if (existingForDate.length > 0) return;
 
@@ -302,7 +323,7 @@ export class WeeklyPlannerService implements OnDestroy {
             createdAt: Date.now() + idx
         }));
 
-        this.tasksSignal.update(tasks => [...tasks, ...newHabits]);
+        this.commit(tasks => [...tasks, ...newHabits]);
     }
 
     addTask(
@@ -311,7 +332,7 @@ export class WeeklyPlannerService implements OnDestroy {
         timeSlot: PrayerSlot = 'fajr',
         priority: TaskPriority = 'medium',
         alarm: TaskAlarmConfig = { type: 'none' }
-    ): PlannerTask { // <-- عدّلي void لـ PlannerTask
+    ): PlannerTask {
         const newTask: PlannerTask = {
             id: crypto.randomUUID(),
             title: title.trim(),
@@ -325,13 +346,31 @@ export class WeeklyPlannerService implements OnDestroy {
             createdAt: Date.now()
         };
 
-        this.tasksSignal.update(tasks => [...tasks, newTask]);
-        return newTask; // <-- ضيفي السطر ده
+        // المهمة بتتحفظ في شهر تاريخها، حتى لو مش هو الشهر المفتوح
+        const monthKey = date.slice(0, 7);
+        const user = this.authService.currentUser();
+
+        if (user) {
+            // arrayUnion بيضيف المهمة من غير ما يمسح الموجود
+            setDoc(
+                this.docRef(`users/${user.uid}/weeklyTasks/${monthKey}`),
+                { monthKey, tasks: arrayUnion(newTask), updatedAt: new Date().toISOString() },
+                { merge: true }
+            ).catch(error => console.error('خطأ أثناء إضافة المهمة:', error));
+        } else {
+            const tasks = [...this.readStoredTasks(monthKey), newTask];
+            localStorage.setItem(`${this.STORAGE_PREFIX}${monthKey}`, JSON.stringify(tasks));
+            if (monthKey === this.loadedMonthKey) {
+                this.tasksSignal.set(tasks);
+            }
+        }
+
+        return newTask;
     }
     toggleTaskCompletion(taskId: string): void {
         let isNowCompleted = false;
 
-        this.tasksSignal.update(tasks =>
+        this.commit(tasks =>
             tasks.map(task => {
                 if (task.id === taskId) {
                     isNowCompleted = !task.completed;
@@ -348,7 +387,7 @@ export class WeeklyPlannerService implements OnDestroy {
     }
 
     deleteTask(taskId: string): void {
-        this.tasksSignal.update(tasks => tasks.filter(task => task.id !== taskId));
+        this.commit(tasks => tasks.filter(task => task.id !== taskId));
 
         if (this.activeTaskId() === taskId) {
             this.activeTaskId.set(null);
@@ -357,7 +396,7 @@ export class WeeklyPlannerService implements OnDestroy {
     }
 
     incrementPomodoroSession(taskId: string): void {
-        this.tasksSignal.update(tasks =>
+        this.commit(tasks =>
             tasks.map(task =>
                 task.id === taskId
                     ? { ...task, pomodoroSessionsCompleted: task.pomodoroSessionsCompleted + 1 }
@@ -373,7 +412,7 @@ export class WeeklyPlannerService implements OnDestroy {
         return `${year}-${month}-${day}`;
     }
 
-    // ==================== دوال البومودورو والصوت (بدون أي تغيير) ====================
+    // ==================== دوال البومودورو والصوت ====================
 
     switchTimerMode(mode: 'focus' | 'shortBreak' | 'longBreak'): void {
         this.pauseTimer();
