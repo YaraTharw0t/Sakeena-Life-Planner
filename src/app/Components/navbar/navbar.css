@@ -51,8 +51,8 @@
     .mobile-nav-bar {
         display: flex;
         position: fixed;
-        top: 14px;
-        right: 16px;
+        top: calc(10px + env(safe-area-inset-top, 0px));
+        right: 12px;
         z-index: 60;
         pointer-events: auto;
     }
@@ -61,8 +61,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 44px;
-        height: 44px;
+        width: 40px;
+        height: 40px;
         border-radius: 12px;
         background: #2C4D35;
         color: #ffffff;
@@ -103,7 +103,7 @@
     .menu.mobile-open {
         display: flex !important;
         position: fixed !important;
-        top: 66px !important;
+        top: calc(58px + env(safe-area-inset-top, 0px)) !important;
         right: 14px !important;
         left: 14px !important;
         width: auto !important;

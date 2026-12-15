@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "836263282369",
+    "project_id": "sakeena-life-planner",
+    "storage_bucket": "sakeena-life-planner.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:836263282369:android:9834c8fadf62e67726f640",
+        "android_client_info": {
+          "package_name": "com.sakeena.planner"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "836263282369-4jkqolgesuh2f5enl4cvbh02h7a025vf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sakeena.planner",
+            "certificate_hash": "11f7f9bfa8c631746fe3e814800df4e10631a390"
+          }
+        },
+        {
+          "client_id": "836263282369-05nodn8kn1rhaujt1j86frj56vl73d7t.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB05jR7CxtAWUYh7iS-jzc2l-iQAnybPGA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "836263282369-05nodn8kn1rhaujt1j86frj56vl73d7t.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

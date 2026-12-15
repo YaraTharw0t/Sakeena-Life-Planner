@@ -551,13 +551,24 @@
         max-height: calc(100vh - min(200px, 30vh) - 230px);
     }
 
+    /* خانة الكتابة: مثبتة تحت فوق الشريط السفلي بدل ما تعوم في نص الشاشة */
     .ai-input-col {
         position: fixed;
         left: 8px;
         right: 8px;
-        bottom: 205px;
+        bottom: calc(74px + env(safe-area-inset-bottom, 0px));
         width: auto;
         max-width: none;
+    }
+
+    /* لما الخانة تتفتح: سكينة تطلع فوقها عشان ما تتغطيش */
+    .ai-stage.is-open {
+        bottom: calc(184px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* وزرار النداء يختفي مؤقتاً لحد ما تقفلي الخانة */
+    .sakeena-fab-stack.fab-hidden {
+        display: none;
     }
 }
 

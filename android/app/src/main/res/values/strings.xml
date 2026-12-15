@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Sakeena</string>
-    <string name="title_activity_main">Sakeena</string>
-    <string name="package_name">com.sakeena.planner</string>
-    <string name="custom_url_scheme">com.sakeena.planner</string>
+  <string name="app_name">سكينة Sakeena</string>
+  <string name="title_activity_main">سكينة Sakeena</string>
+  <string name="package_name">com.sakeena.planner</string>
+  <string name="custom_url_scheme">com.sakeena.planner</string>
 </resources>

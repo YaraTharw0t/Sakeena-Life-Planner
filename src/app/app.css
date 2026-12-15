@@ -10,7 +10,10 @@ main {
    ======================================================== */
 @media (max-width: 768px) {
     main {
-        padding-bottom: 85px;
+        /* مسافة فوق عشان زرار القايمة ☰ ما يغطيش عنوان الصفحة */
+        padding-top: calc(58px + env(safe-area-inset-top, 0px));
+        /* مسافة تحت عشان الشريط السفلي ما يغطيش آخر المحتوى */
+        padding-bottom: calc(85px + env(safe-area-inset-bottom, 0px));
         overflow-x: hidden;
     }
 }

@@ -1,6 +1,6 @@
 @if (!isCoverPage()) {
 <!-- أزرار التحكم العائمة في أي صفحة -->
-<div class="sakeena-fab-stack">
+<div class="sakeena-fab-stack" [class.fab-hidden]="isOpen()">
     <!-- زرار تفعيل وضع النداء "يا سكينة" -->
     <button type="button" class="sakeena-wake-btn" [class.active]="aiService.isWakeWordEnabled()"
         (click)="aiService.toggleWakeWordMode()"
@@ -15,7 +15,7 @@
 
 <div class="ai-stage" [attr.data-mode]="avatarMode()" [class.is-error]="sad()" [class.is-alert]="alerting()"
     [class.is-quran]="listenMode() === 'quran'" [class.is-sleeping]="sleeping()" [class.is-partying]="partying()"
-    dir="ltr">
+    [class.is-open]="isOpen()" dir="ltr">
     <div class="ai-girl-col">
 
         <!-- فقاعة كلام سكينة فوق راسها -->

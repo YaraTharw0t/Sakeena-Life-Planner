@@ -4,12 +4,15 @@ import {
     GoogleAuthProvider,
     OAuthProvider,
     signInWithPopup,
+    signInWithCredential,
     signOut,
     user,
     User
 } from '@angular/fire/auth';
 import { Firestore, doc, setDoc, getDoc } from '@angular/fire/firestore';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 
 export interface PlannerUser {
     uid: string;
@@ -26,6 +29,9 @@ export class AuthService {
     private auth = inject(Auth);
     private firestore = inject(Firestore);
     private injector = inject(Injector);
+
+    // true لما التطبيق شغال كتطبيق موبايل (Capacitor)
+    readonly isNative = Capacitor.isNativePlatform();
 
     // مراقبة حالة المستخدم لحظياً من Firebase وتحويلها لـ Signal
     private firebaseUser = toSignal(user(this.auth), { initialValue: null });
@@ -48,18 +54,40 @@ export class AuthService {
     async loginWithGoogle(): Promise<void> {
         this.isLoading.set(true);
         try {
-            const provider = new GoogleAuthProvider();
-            provider.setCustomParameters({ prompt: 'select_account' });
-            const credential = await runInInjectionContext(this.injector, () =>
-                signInWithPopup(this.auth, provider)
-            );
-            await this.syncUserProfile(credential.user);
+            let fbUser: User;
+
+            if (this.isNative) {
+                // على الموبايل: نافذة جوجل الأصلية، وبعدين ندخل بالـ idToken في Firebase Web SDK
+                const result = await FirebaseAuthentication.signInWithGoogle();
+                const idToken = result.credential?.idToken;
+                if (!idToken) {
+                    throw new Error('لم يتم الحصول على بيانات الدخول من جوجل');
+                }
+                const credential = GoogleAuthProvider.credential(idToken);
+                const cred = await runInInjectionContext(this.injector, () =>
+                    signInWithCredential(this.auth, credential)
+                );
+                fbUser = cred.user;
+            } else {
+                // على الويب: popup زي الأول
+                const provider = new GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                const cred = await runInInjectionContext(this.injector, () =>
+                    signInWithPopup(this.auth, provider)
+                );
+                fbUser = cred.user;
+            }
+
+            await this.syncUserProfile(fbUser);
         } finally {
             this.isLoading.set(false);
         }
     }
 
     async loginWithApple(): Promise<void> {
+        if (this.isNative) {
+            throw new Error('تسجيل الدخول بـ Apple غير متاح على التطبيق حالياً');
+        }
         this.isLoading.set(true);
         try {
             const provider = new OAuthProvider('apple.com');
@@ -76,6 +104,10 @@ export class AuthService {
 
     async logout(): Promise<void> {
         await runInInjectionContext(this.injector, () => signOut(this.auth));
+
+        if (this.isNative) {
+            try { await FirebaseAuthentication.signOut(); } catch { /* مش مشكلة */ }
+        }
 
         // مسح بيانات سكينة من المتصفح
         Object.keys(localStorage)
