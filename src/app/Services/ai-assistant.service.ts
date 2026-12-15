@@ -3,7 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Firestore, doc, getDoc, setDoc } from '@angular/fire/firestore';
-import { environment } from '../../environments/environment.development';
+import { environment } from '../../environments/environment';
 import { AiParsedResponse, PrayerSlot } from '../Models/ai-assistant';
 import { StoredMonthEvent, normalizeMonthEvent } from '../Models/month-event';
 import { ExpenseItem, MonthlyBudgetData } from '../Models/budget';
