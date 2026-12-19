@@ -32,7 +32,7 @@
                 @for (ev of day.eventItems; track $index) {
                 <div class="event-chip">
                     <span class="event-badge">@if (ev.alarm.type !== 'none') { {{ ev.alarm.type === 'persistent_alarm' ?
-                        '⏰' : '🔔' }} }{{ ev.title }}</span>
+                        '⏰' : '🔔' }}{{ ev.alarm.challenge === 'scan' ? '🔑' : '' }} }{{ ev.title }}</span>
                     <span class="event-tooltip">{{ ev.title }}@if (ev.alarm.time) { — {{ ev.alarm.time }}}</span>
                 </div>
                 }
@@ -44,8 +44,8 @@
 
     <!-- Modal / نافذة سريعة لإضافة وحذف المواعيد -->
     @if (selectedDay) {
-    <div class="event-modal-backdrop" (click)="selectedDay = null">
-        <div class="event-modal" (click)="$event.stopPropagation()">
+    <div class="event-modal-backdrop" style="z-index: 1200;" (click)="selectedDay = null">
+        <div class="event-modal" style="max-height: 90vh; overflow-y: auto;" (click)="$event.stopPropagation()">
             <h3>مواعيد يوم {{ selectedDay.dayNumber }} {{ monthService.currentMonthLabel() }}</h3>
 
             <div class="events-list">
@@ -56,7 +56,8 @@
                 <div class="event-item">
                     <span class="event-text">• {{ ev.title }}
                         @if (ev.alarm.type !== 'none') {
-                        <small class="event-alarm-tag">{{ ev.alarm.type === 'persistent_alarm' ? '⏰' : '🔔' }} {{
+                        <small class="event-alarm-tag">{{ ev.alarm.type === 'persistent_alarm' ? '⏰' : '🔔' }}{{
+                            ev.alarm.challenge === 'scan' ? '🔑' : '' }} {{
                             ev.alarm.time }}</small>
                         }
                     </span>
@@ -77,6 +78,60 @@
                 <input type="time" [(ngModel)]="newAlarmTime" aria-label="وقت المنبه" />
                 }
             </div>
+
+            @if (newAlarmType === 'persistent_alarm') {
+            <div class="alarm-row">
+                <label for="alarm-challenge">تحدي الصحيان:</label>
+                <select id="alarm-challenge" [ngModel]="newAlarmChallenge" (ngModelChange)="onChallengeChange($event)">
+                    <option value="none">بدون (تمام / تأجيل عادي)</option>
+                    <option value="scan">🎯 تحديات عشان أصحى</option>
+                </select>
+            </div>
+
+            @if (newAlarmChallenge === 'scan') {
+            <div class="alarm-row" style="flex-direction: column; align-items: flex-start; gap: 8px;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+                    <label for="alarm-challenge-count">عدد التحديات (كل تحدي بعد 10 دقايق من اللي قبله):</label>
+                    <select id="alarm-challenge-count" [ngModel]="newAlarmChallenges.length"
+                        (ngModelChange)="setChallengeCount(+$event)">
+                        @for (n of challengeCountOptions; track n) {
+                        <option [ngValue]="n">{{ n }}</option>
+                        }
+                    </select>
+                </div>
+                @for (type of newAlarmChallenges; track $index) {
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+                    <small>تحدي {{ $index + 1 }}:</small>
+                    <select [ngModel]="type" (ngModelChange)="setChallengeType($index, $event)">
+                        @for (t of challengeTypes; track t) {
+                        <option [value]="t">{{ challengeLabels[t] }}</option>
+                        }
+                    </select>
+                </div>
+                }
+
+                @if (usesScan) {
+                @if (isNative) {
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+                    <small>{{ wakeCode.hasCode() ? 'الكود مسجّل ✓' : 'لسه مفيش كود مسجّل' }}</small>
+                    <button type="button" (click)="registerWakeCode()"
+                        style="padding: 6px 12px; border: 1px solid rgba(0,0,0,0.15); border-radius: 8px; background: #f4efe6; cursor: pointer; font-family: inherit; font-size: 0.82rem;">
+                        {{ wakeCode.hasCode() ? 'تغيير الكود' : 'سجّلي الكود' }}
+                    </button>
+                    @if (wakeCode.hasCode()) {
+                    <button type="button" (click)="clearWakeCodes()"
+                        style="padding: 6px 12px; border: 1px solid rgba(0,0,0,0.15); border-radius: 8px; background: #f4efe6; color: #b91c1c; cursor: pointer; font-family: inherit; font-size: 0.82rem;">
+                        مسح الكود
+                    </button>
+                    }
+                </div>
+                } @else {
+                <small>📱 تحدي مسح الكود بيشتغل على الفون. سجّلي الكود من تطبيق سكينة على الفون.</small>
+                }
+                }
+            </div>
+            }
+            }
 
             <div class="add-event-box">
                 <input type="text" [(ngModel)]="newEventTitle" placeholder="أضف موعد أو مهمة..."

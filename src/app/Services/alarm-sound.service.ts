@@ -1,10 +1,13 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { ToneId, ToneOption } from '../Models/alarm-sound';
+import { CustomToneService } from './custom-tone.service';
 
 @Injectable({
     providedIn: 'root'
 })
 export class AlarmSoundService {
+    private customTone = inject(CustomToneService);
+
     readonly tones: ToneOption[] = [
         { id: 'classic', label: 'كلاسيك' },
         { id: 'digital', label: 'ديجيتال' },
@@ -25,6 +28,9 @@ export class AlarmSoundService {
     readonly customName = signal<string>(localStorage.getItem(this.NAME_KEY) ?? '');
     readonly selected = signal<ToneId>(this.loadSelected());
     readonly error = signal<string | null>(null);
+
+    // قناة النغمة المرفوعة على الفون (بتتغير لما ترفعي نغمة جديدة، فمنبهات النظام بتتسجل من جديد)
+    readonly customChannel = computed(() => this.customTone.channelId());
 
     private ctx: AudioContext | null = null;
     private loopTimer: ReturnType<typeof setInterval> | null = null;
@@ -163,6 +169,14 @@ export class AlarmSoundService {
             localStorage.setItem(this.NAME_KEY, file.name);
             this.customName.set(file.name);
             this.setTone('custom');
+
+            // على الفون: نسجّل النغمة في النظام عشان ترن والتطبيق مقفول
+            if (this.customTone.isNative) {
+                const ok = await this.customTone.save(file);
+                if (!ok) {
+                    this.error.set('النغمة اتحفظت، بس مقدرتش أسجلها للمنبه وهو مقفول (هيرن بالكلاسيك).');
+                }
+            }
         } catch (err) {
             console.error('تعذر حفظ النغمة:', err);
             this.error.set('مقدرتش أحفظ النغمة، جربي ملف تاني.');
@@ -174,6 +188,7 @@ export class AlarmSoundService {
         try {
             await this.idbDelete();
         } catch { /* مش مهم */ }
+        await this.customTone.remove();
         localStorage.removeItem(this.NAME_KEY);
         this.customName.set('');
         if (this.selected() === 'custom') this.setTone('classic');

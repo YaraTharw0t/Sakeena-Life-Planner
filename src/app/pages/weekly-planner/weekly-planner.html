@@ -326,10 +326,10 @@
     <!-- 4. الـ Modal المنبثق عند الضغط على أي يوم -->
     @if (isDayModalOpen()) {
     <div (click)="closeDayModal()"
-        class="fixed inset-0 z-50 bg-stone-900/45 backdrop-blur-xs flex items-center justify-center p-3 md:p-6">
+        class="fixed inset-0 z-[1200] bg-stone-900/45 backdrop-blur-xs flex items-center justify-center p-3 md:p-6">
 
         <div (click)="$event.stopPropagation()"
-            class="bg-[#FAF7F0] w-full max-w-4xl max-h-[90vh] rounded-3xl shadow-2xl border border-[#E5DEC9] flex flex-col overflow-hidden">
+            class="bg-[#FAF7F0] w-full max-w-4xl max-h-[90vh] rounded-3xl shadow-2xl border border-[#E5DEC9] flex flex-col overflow-y-auto">
 
             <div
                 class="bg-[#FFFDF9] px-6 py-4 border-b border-[#E5DEC9] flex items-center justify-between gap-4 shrink-0">
@@ -402,6 +402,67 @@
                     </div>
                     }
 
+                    @if (newTaskAlarmType === 'persistent_alarm') {
+                    <div class="md:col-span-12 flex flex-wrap items-center gap-2 text-xs md:text-sm text-stone-700">
+                        <label for="task-challenge">تحدي الصحيان:</label>
+                        <select id="task-challenge" [ngModel]="newTaskChallenge"
+                            (ngModelChange)="onChallengeChange($event)"
+                            class="px-2.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-xs md:text-sm text-stone-700">
+                            <option value="none">بدون (تمام / تأجيل عادي)</option>
+                            <option value="scan">🎯 تحديات عشان أصحى</option>
+                        </select>
+                    </div>
+
+                    @if (newTaskChallenge === 'scan') {
+                    <div class="md:col-span-12 flex flex-col gap-2 text-xs md:text-sm text-stone-700">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label for="task-challenge-count">عدد التحديات (كل تحدي بعد 10 دقايق من اللي قبله):</label>
+                            <select id="task-challenge-count" [ngModel]="newTaskChallenges.length"
+                                (ngModelChange)="setChallengeCount(+$event)"
+                                class="px-2.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-xs md:text-sm text-stone-700">
+                                @for (n of challengeCountOptions; track n) {
+                                <option [ngValue]="n">{{ n }}</option>
+                                }
+                            </select>
+                        </div>
+                        @for (type of newTaskChallenges; track $index) {
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-emerald-800">تحدي {{ $index + 1 }}:</span>
+                            <select [ngModel]="type" (ngModelChange)="setChallengeType($index, $event)"
+                                class="px-2.5 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-xs md:text-sm text-stone-700">
+                                @for (t of challengeTypes; track t) {
+                                <option [value]="t">{{ challengeLabels[t] }}</option>
+                                }
+                            </select>
+                        </div>
+                        }
+
+                        @if (usesScan) {
+                        @if (isNative) {
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-emerald-800">
+                                {{ wakeCode.hasCode() ? 'الكود مسجّل ✓' : 'لسه مفيش كود مسجّل' }}
+                            </span>
+                            <button type="button" (click)="registerWakeCode()"
+                                class="px-3 py-1.5 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE2D3] border border-[#E5DEC9] text-xs font-semibold transition disabled:opacity-50">
+                                {{ wakeCode.hasCode() ? 'تغيير الكود' : 'سجّلي الكود' }}
+                            </button>
+                            @if (wakeCode.hasCode()) {
+                            <button type="button" (click)="clearWakeCodes()"
+                                class="px-3 py-1.5 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE2D3] border border-[#E5DEC9] text-xs font-semibold text-red-700 transition">
+                                مسح الكود
+                            </button>
+                            }
+                        </div>
+                        } @else {
+                        <span class="text-emerald-800">📱 تحدي مسح الكود بيشتغل على الفون. سجّلي الكود من تطبيق سكينة
+                            على الفون.</span>
+                        }
+                        }
+                    </div>
+                    }
+                    }
+
                     <button (click)="createTask()"
                         class="md:col-span-4 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm transition">
                         + إضافة
@@ -409,7 +470,7 @@
                 </div>
             </div>
 
-            <div class="p-6 overflow-y-auto space-y-4">
+            <div class="p-6 pb-24 space-y-4">
                 @for (section of prayerSections; track section.key) {
                 <div class="bg-[#FFFDF9] rounded-2xl p-4 shadow-xs border border-[#E5DEC9] space-y-2.5">
                     <div class="flex items-center justify-between pb-2 border-b border-[#EFE9DC]">
@@ -458,7 +519,8 @@
                                         }
                                         @if (task.alarm.type !== 'none') {
                                         <span class="text-amber-700">
-                                            {{ task.alarm.type === 'persistent_alarm' ? '⏰' : '🔔' }} {{
+                                            {{ task.alarm.type === 'persistent_alarm' ? '⏰' : '🔔' }}{{
+                                            task.alarm.challenge === 'scan' ? '🔑' : '' }} {{
                                             formatAlarmTime(task.alarm.time) }}
                                         </span>
                                         }

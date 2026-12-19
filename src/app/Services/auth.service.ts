@@ -102,6 +102,17 @@ export class AuthService {
         }
     }
 
+    // Firebase ID token بتاع المستخدمة الحالية (بيتبعت للـ Worker). null لو مش مسجّلة دخول
+    async getIdToken(): Promise<string | null> {
+        const fbUser = this.auth.currentUser;
+        if (!fbUser) return null;
+        try {
+            return await fbUser.getIdToken();
+        } catch {
+            return null;
+        }
+    }
+
     async logout(): Promise<void> {
         await runInInjectionContext(this.injector, () => signOut(this.auth));
 

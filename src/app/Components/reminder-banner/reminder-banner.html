@@ -10,12 +10,22 @@
             }
         </div>
         <div class="rb-actions">
+            @if (alert.challenge) {
+            <!-- منبه عليه تحدي: مفيش تمام ولا تأجيل، لازم تعملي التحدي -->
+            @if (stepLabel(alert)) {
+            <small class="rb-original">{{ stepLabel(alert) }}</small>
+            }
+            <button type="button" class="rb-ok" (click)="solveChallenge(alert)">
+                {{ challengeLabel(alert) }}
+            </button>
+            } @else {
             <button type="button" class="rb-ok" (click)="reminders.acknowledge(alert.taskId)">
                 تمام
             </button>
             <button type="button" class="rb-snooze" (click)="reminders.snooze(alert.taskId, 5)">
                 بعد 5 دقايق
             </button>
+            }
         </div>
     </div>
     }

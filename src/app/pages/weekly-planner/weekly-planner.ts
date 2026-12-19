@@ -3,7 +3,13 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { WeeklyPlannerService } from '../../Services/weekly-planner.service';
 import { MonthStateService } from '../../Services/month-state.service';
 import { AlarmType, PlannerTask, PrayerSlot, TaskPriority, WeekGroup } from '../../Models/weekly-planner';
+import {
+  AlarmChallenge, CONFIRM_CHALLENGE_LABELS, CONFIRM_CHALLENGE_TYPES, ConfirmChallengeType, MAX_CHALLENGES
+} from '../../Models/alarm-challenge';
 import { FormsModule } from '@angular/forms';
+import { WakeCodeService, MAX_WAKE_CODES } from '../../Services/wake-code.service';
+import { WakeChallengeService } from '../../Services/wake-challenge.service';
+import { Capacitor } from '@capacitor/core';
 
 @Component({
   selector: 'app-weekly-planner',
@@ -14,6 +20,10 @@ import { FormsModule } from '@angular/forms';
 export class WeeklyPlanner {
   planner = inject(WeeklyPlannerService);
   monthState = inject(MonthStateService);
+  wakeCode = inject(WakeCodeService);
+  private wakeChallenge = inject(WakeChallengeService);
+  // تسجيل الكود والتحدي بيتعملوا على الفون بس (الموقع بيبعت الاختيار للفون)
+  readonly isNative = Capacitor.isNativePlatform();
   isTimerExpanded = signal<boolean>(false);
   selectedWeekNumber = signal<number>(1);
   todayStr = this.planner.formatDate(new Date());
@@ -34,6 +44,51 @@ export class WeeklyPlanner {
   newTaskPriority: TaskPriority = 'medium';
   newTaskAlarmType: AlarmType = 'none';
   newTaskAlarmTime = '09:00';
+  newTaskChallenge: AlarmChallenge = 'none';
+  newTaskChallenges: ConfirmChallengeType[] = [];
+
+  // تسجيل (أو تغيير) كود الصحيان بالكاميرا
+  registerWakeCode(): void {
+    void this.wakeChallenge.register();
+  }
+
+  // أقصى عدد أكواد صحيان (بيظهر في "الأكواد المسجّلة: n من 10")
+  readonly maxWakeCodes = MAX_WAKE_CODES;
+
+  clearWakeCodes(): void {
+    if (confirm('تمسحي كود الصحيان المسجّل؟')) this.wakeCode.clear();
+  }
+
+  // ===== تحديات الصحيان: عدد التحديات ونوع كل تحدي =====
+  readonly challengeCountOptions = Array.from({ length: MAX_CHALLENGES }, (_, i) => i + 1);
+  readonly challengeTypes = CONFIRM_CHALLENGE_TYPES;
+  readonly challengeLabels = CONFIRM_CHALLENGE_LABELS;
+
+  // في تحدي "مسح كود" ضمن التحديات؟ (عشان نظهر تسجيل الأكواد)
+  get usesScan(): boolean {
+    return this.newTaskChallenges.includes('scan');
+  }
+
+  setChallengeCount(count: number): void {
+    const n = Math.min(Math.max(1, count), MAX_CHALLENGES);
+    const next = this.newTaskChallenges.slice(0, n);
+    while (next.length < n) next.push('math');
+    this.newTaskChallenges = next;
+  }
+
+  setChallengeType(index: number, type: ConfirmChallengeType): void {
+    this.newTaskChallenges = this.newTaskChallenges.map((t, i) => (i === index ? type : t));
+    // اختارت مسح كود ومفيش كود متسجّل على الفون: نفتح تسجيل كود
+    if (type === 'scan' && this.isNative && !this.wakeCode.hasCode()) this.registerWakeCode();
+  }
+
+  // لو اختارت تحدي ومفيش كود متسجل (على الفون)، نفتح الكاميرا فوراً عشان تسجله
+  onChallengeChange(value: AlarmChallenge): void {
+    this.newTaskChallenge = value;
+    // أول ما التحديات تتفعّل نبدأ بتحدي واحد (مسألة)، وتقدري تغيّريه وتزودي
+    if (value === 'scan' && this.newTaskChallenges.length === 0) this.newTaskChallenges = ['math'];
+    if (value === 'none') this.newTaskChallenges = [];
+  }
 
   // منتقي وقت المنبه بنظام 12 ساعة (التخزين يفضل HH:mm بنظام 24)
   readonly hours12 = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -206,6 +261,11 @@ export class WeeklyPlanner {
   createTask(): void {
     if (!this.newTaskTitle.trim()) return;
 
+    const persistentChallenges: ConfirmChallengeType[] =
+      this.newTaskAlarmType === 'persistent_alarm' && this.newTaskChallenge === 'scan'
+        ? [...this.newTaskChallenges]
+        : [];
+
     this.planner.addTask(
       this.newTaskTitle,
       this.selectedDateStr(),
@@ -215,10 +275,15 @@ export class WeeklyPlanner {
         type: this.newTaskAlarmType,
         time: this.newTaskAlarmType !== 'none' ? this.newTaskAlarmTime : undefined,
         isAcknowledged: false,
-        snoozeCount: 0
+        snoozeCount: 0,
+        // challenge = 'scan' معناها "التحديات شغالة"، والتحديات الفعلية (بالترتيب) في challenges
+        challenge: persistentChallenges.length > 0 ? 'scan' : 'none',
+        challenges: persistentChallenges
       }
     );
 
     this.newTaskTitle = '';
+    this.newTaskChallenge = 'none';
+    this.newTaskChallenges = [];
   }
 }

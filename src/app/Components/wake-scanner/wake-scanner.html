@@ -1,0 +1,106 @@
+@if (challenge.request(); as req) {
+<div class="ws-screen" dir="rtl">
+    @if (req.mode === 'register' || req.mode === 'verify') {
+    <!-- الكاميرا: بتظهر بس لما الصورة تبدأ فعلاً (مفيش رمادي ولا أيقونة تشغيل) -->
+    <video #video class="ws-video" [class.ws-video-on]="ready()" autoplay playsinline muted
+        (playing)="ready.set(true)"></video>
+    }
+    <div class="ws-shade"></div>
+
+    <header class="ws-top">
+        <span class="ws-badge">{{ req.mode === 'math' ? '🧮' : req.mode === 'typing' ? '⌨️' : req.mode === 'sequence' ?
+            '🧩' : '🔑' }}</span>
+        <h3 class="ws-title">
+            @if (req.mode === 'register') {
+            سجّلي كود صحيان جديد
+            } @else if (req.mode === 'math') {
+            حلي المسألة عشان توقفي المنبه
+            } @else if (req.mode === 'typing') {
+            اكتبي العبارة عشان توقفي المنبه
+            } @else if (req.mode === 'sequence') {
+            كرري التتابع عشان توقفي المنبه
+            } @else {
+            امسحي الكود عشان توقفي المنبه
+            }
+        </h3>
+        <p class="ws-hint">
+            @if (req.mode === 'register') {
+            وجّهي الكاميرا ناحية QR أو باركود في مكان بعيد عن سريرك
+            } @else if (req.mode === 'math') {
+            اكتبي الناتج بالأرقام
+            } @else if (req.mode === 'typing') {
+            اكتبيها زي ما هي من غير ما تتغير
+            } @else if (req.mode === 'sequence') {
+            {{ phase() === 'show' ? 'اتفرجي على المربعات وهي بتنوّر بالترتيب...' : 'دورك: اضغطي المربعات بنفس الترتيب ('
+            + progress() + ' من ' + (req.sequence?.length ?? 0) + ')' }}
+            } @else {
+            قومي وامسحي الكود اللي سجلتيه
+            }
+        </p>
+    </header>
+
+    @if (req.mode === 'sequence') {
+    <!-- لعبة التتابع -->
+    <div class="ws-puzzle">
+        <div class="ws-seq" [class.ws-seq-locked]="phase() === 'show'">
+            @for (i of tiles; track i) {
+            <button type="button" class="ws-tile" [class]="'ws-tile-' + i" [class.ws-tile-lit]="lit() === i"
+                (click)="tap(i)" aria-label="مربع {{ i + 1 }}"></button>
+            }
+        </div>
+        @if (phase() === 'input') {
+        <button type="button" class="ws-btn ws-btn-ghost" (click)="replay()">شوفي التتابع تاني</button>
+        }
+    </div>
+    } @else if (req.mode === 'math' || req.mode === 'typing') {
+    <!-- تحدي المسألة / الكتابة -->
+    <div class="ws-puzzle">
+        <p class="ws-question" [class.ws-question-text]="req.mode === 'typing'">{{ req.puzzle?.question }}</p>
+        <input #answerInput class="ws-input" type="text" autocomplete="off" autocorrect="off" spellcheck="false"
+            [attr.inputmode]="req.mode === 'math' ? 'numeric' : 'text'"
+            [placeholder]="req.mode === 'math' ? 'الناتج' : 'اكتبي هنا'" [value]="answer()"
+            (input)="answer.set($any($event.target).value)" (keydown.enter)="submitAnswer()" />
+        <button type="button" class="ws-btn ws-btn-main" (click)="submitAnswer()">تأكيد</button>
+    </div>
+    } @else {
+    <!-- إطار المسح -->
+    <div class="ws-finder" [class.ws-finder-on]="ready()">
+        <span class="ws-corner ws-tl"></span>
+        <span class="ws-corner ws-tr"></span>
+        <span class="ws-corner ws-bl"></span>
+        <span class="ws-corner ws-br"></span>
+        @if (ready()) {
+        <span class="ws-scanline"></span>
+        }
+    </div>
+
+    @if (starting() && !failed()) {
+    <div class="ws-center">
+        <span class="ws-spinner"></span>
+        <span>بفتح الكاميرا...</span>
+    </div>
+    }
+
+    @if (failed()) {
+    <div class="ws-center ws-error">
+        <span class="ws-error-icon">📷</span>
+        <span>مقدرتش أفتح الكاميرا.<br>اسمحي لسكينة باستخدام الكاميرا من إعدادات التطبيق وجرّبي تاني.</span>
+    </div>
+    }
+    }
+
+    <footer class="ws-bottom">
+        @if (message() && !failed()) {
+        <p class="ws-message">{{ message() }}</p>
+        }
+        <div class="ws-actions">
+            @if (failed()) {
+            <button type="button" class="ws-btn ws-btn-main" (click)="start()">جرّبي تاني</button>
+            }
+            <button type="button" class="ws-btn ws-btn-ghost" (click)="cancel()">
+                {{ req.mode === 'register' ? 'إلغاء' : 'رجوع (المنبه هيفضل شغال)' }}
+            </button>
+        </div>
+    </footer>
+</div>
+}

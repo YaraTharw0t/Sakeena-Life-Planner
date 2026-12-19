@@ -1,5 +1,7 @@
 import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { ReminderService } from '../../Services/reminder.service';
+import { WakeChallengeService } from '../../Services/wake-challenge.service';
+import { ReminderAlert } from '../../Models/reminder';
 
 @Component({
   selector: 'app-reminder-banner',
@@ -9,6 +11,7 @@ import { ReminderService } from '../../Services/reminder.service';
 })
 export class ReminderBanner implements OnDestroy {
   readonly reminders = inject(ReminderService);
+  private readonly wakeChallenge = inject(WakeChallengeService);
 
   // الوقت الحالي بيتحدث كل ثانية عشان العدّاد التنازلي
   readonly now = signal<number>(Date.now());
@@ -19,6 +22,28 @@ export class ReminderBanner implements OnDestroy {
   readonly pos = signal<{ x: number; y: number } | null>(this.loadPos());
   readonly dragging = signal<boolean>(false);
   private dragOffset: { dx: number; dy: number } | null = null;
+
+  // منبه عليه تحدي: بنفتح التحدي الحالي (كود / مسألة / كتابة)، ولو نجحتي المنبه يقف أو يترتب تأكيد بعد 10 دقايق
+  async solveChallenge(alert: ReminderAlert): Promise<void> {
+    const type = alert.challengeType ?? 'scan';
+    const ok = type === 'scan'
+      ? await this.wakeChallenge.verify()
+      : await this.wakeChallenge.solve(type, (alert.step ?? 0) + 1);
+    if (ok) this.reminders.completeStep(alert.taskId);
+  }
+
+  // "تحدي 2 من 4" (بيظهر بس لو في أكتر من تحدي)
+  stepLabel(alert: ReminderAlert): string {
+    return alert.totalSteps && alert.totalSteps > 1 ? `تحدي ${(alert.step ?? 0) + 1} من ${alert.totalSteps}` : '';
+  }
+
+  challengeLabel(alert: ReminderAlert): string {
+    const type = alert.challengeType ?? 'scan';
+    if (type === 'math') return '🧮 حلي المسألة عشان توقفي المنبه';
+    if (type === 'typing') return '⌨️ اكتبي العبارة عشان توقفي المنبه';
+    if (type === 'sequence') return '🧩 كرري التتابع عشان توقفي المنبه';
+    return '🔑 امسحي الكود عشان توقفي المنبه';
+  }
 
   startDrag(ev: PointerEvent, el: HTMLElement): void {
     // الأزرار (✕) تفضل شغالة عادي

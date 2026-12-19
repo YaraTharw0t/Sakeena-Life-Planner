@@ -1,0 +1,17 @@
+{
+    "name": "sakeena-ai",
+    "main": "src/index.ts",
+    "compatibility_date": "2025-06-01",
+    "kv_namespaces": [
+        {
+            "binding": "USAGE",
+            "id": "97192fd8e42e4536b6e257e83817f3b3"
+        }
+    ],
+    "vars": {
+        "FIREBASE_PROJECT_ID": "sakeena-life-planner",
+        "ALLOWED_ORIGINS": "https://localhost,http://localhost,http://localhost:4200",
+        "DAILY_LIMIT": "10",
+        "TTS_DAILY_LIMIT": "60"
+    }
+}

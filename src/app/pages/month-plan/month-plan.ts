@@ -1,10 +1,16 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CalendarDay } from '../../Models/Calendar-Day';
 import { MonthAlarmType, MonthEvent, StoredMonthEvent, normalizeMonthEvent } from '../../Models/month-event';
+import {
+  AlarmChallenge, CONFIRM_CHALLENGE_LABELS, CONFIRM_CHALLENGE_TYPES, ConfirmChallengeType, MAX_CHALLENGES
+} from '../../Models/alarm-challenge';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MonthStateService } from '../../Services/month-state.service';
 import { PlannerCloudService } from '../../Services/planner-cloud.service';
+import { WakeCodeService, MAX_WAKE_CODES } from '../../Services/wake-code.service';
+import { WakeChallengeService } from '../../Services/wake-challenge.service';
+import { Capacitor } from '@capacitor/core';
 
 @Component({
   selector: 'app-month-plan',
@@ -15,6 +21,10 @@ import { PlannerCloudService } from '../../Services/planner-cloud.service';
 export class MonthPlan {
   public monthService = inject(MonthStateService);
   private cloudService = inject(PlannerCloudService);
+  wakeCode = inject(WakeCodeService);
+  private wakeChallenge = inject(WakeChallengeService);
+  // تسجيل الكود والتحدي بيتعملوا على الفون بس (الموقع بيبعت الاختيار للفون)
+  readonly isNative = Capacitor.isNativePlatform();
 
   weekDays = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
   selectedDayNumber = signal<number | null>(null);
@@ -22,6 +32,51 @@ export class MonthPlan {
   // منبه الموعد الجديد (اختياري)
   newAlarmType: MonthAlarmType = 'none';
   newAlarmTime: string = '09:00';
+  newAlarmChallenge: AlarmChallenge = 'none';
+  newAlarmChallenges: ConfirmChallengeType[] = [];
+
+  // تسجيل (أو تغيير) كود الصحيان بالكاميرا
+  registerWakeCode(): void {
+    void this.wakeChallenge.register();
+  }
+
+  // أقصى عدد أكواد صحيان (بيظهر في "الأكواد المسجّلة: n من 10")
+  readonly maxWakeCodes = MAX_WAKE_CODES;
+
+  clearWakeCodes(): void {
+    if (confirm('تمسحي كود الصحيان المسجّل؟')) this.wakeCode.clear();
+  }
+
+  // ===== تحديات الصحيان: عدد التحديات ونوع كل تحدي =====
+  readonly challengeCountOptions = Array.from({ length: MAX_CHALLENGES }, (_, i) => i + 1);
+  readonly challengeTypes = CONFIRM_CHALLENGE_TYPES;
+  readonly challengeLabels = CONFIRM_CHALLENGE_LABELS;
+
+  // في تحدي "مسح كود" ضمن التحديات؟ (عشان نظهر تسجيل الأكواد)
+  get usesScan(): boolean {
+    return this.newAlarmChallenges.includes('scan');
+  }
+
+  setChallengeCount(count: number): void {
+    const n = Math.min(Math.max(1, count), MAX_CHALLENGES);
+    const next = this.newAlarmChallenges.slice(0, n);
+    while (next.length < n) next.push('math');
+    this.newAlarmChallenges = next;
+  }
+
+  setChallengeType(index: number, type: ConfirmChallengeType): void {
+    this.newAlarmChallenges = this.newAlarmChallenges.map((t, i) => (i === index ? type : t));
+    // اختارت مسح كود ومفيش كود متسجّل على الفون: نفتح تسجيل كود
+    if (type === 'scan' && this.isNative && !this.wakeCode.hasCode()) this.registerWakeCode();
+  }
+
+  // لو اختارت تحدي ومفيش كود متسجل (على الفون)، نفتح الكاميرا فوراً عشان تسجله
+  onChallengeChange(value: AlarmChallenge): void {
+    this.newAlarmChallenge = value;
+    // أول ما التحديات تتفعّل نبدأ بتحدي واحد (مسألة)، وتقدري تغيّريه وتزودي
+    if (value === 'scan' && this.newAlarmChallenges.length === 0) this.newAlarmChallenges = ['math'];
+    if (value === 'none') this.newAlarmChallenges = [];
+  }
 
   // ربط مواعيد الشهر الحالي لحظياً بين LocalStorage و Cloud Firestore
   private eventsSync = this.cloudService.createSyncedState<Record<string, StoredMonthEvent[]>>({
@@ -133,10 +188,20 @@ export class MonthPlan {
     const title = this.newEventTitle.trim();
 
     const hasAlarm = this.newAlarmType !== 'none' && /^\d{1,2}:\d{2}$/.test(this.newAlarmTime);
+    const persistentChallenges: ConfirmChallengeType[] =
+      this.newAlarmType === 'persistent_alarm' && this.newAlarmChallenge === 'scan'
+        ? [...this.newAlarmChallenges]
+        : [];
     const newEvent: MonthEvent = {
       title,
       alarm: hasAlarm
-        ? { type: this.newAlarmType, time: this.newAlarmTime }
+        ? {
+          type: this.newAlarmType,
+          time: this.newAlarmTime,
+          // challenge = 'scan' معناها "التحديات شغالة"، والتحديات الفعلية (بالترتيب) في challenges
+          challenge: persistentChallenges.length > 0 ? 'scan' : 'none',
+          challenges: persistentChallenges
+        }
         : { type: 'none', time: null }
     };
 
@@ -149,6 +214,8 @@ export class MonthPlan {
     this.newEventTitle = '';
     this.newAlarmType = 'none';
     this.newAlarmTime = '09:00';
+    this.newAlarmChallenge = 'none';
+    this.newAlarmChallenges = [];
   }
 
   deleteEvent(index: number, event: MouseEvent): void {

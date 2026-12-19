@@ -1,3 +1,5 @@
+import { AlarmChallenge, ConfirmChallengeType } from './alarm-challenge';
+
 export type TaskPriority = 'low' | 'medium' | 'high';
 
 export type AlarmType = 'none' | 'reminder' | 'persistent_alarm';
@@ -8,6 +10,9 @@ export interface TaskAlarmConfig {
     time?: string; // بصيغة 'HH:mm' مثل '14:30'
     isAcknowledged?: boolean; // هل المستخدم أكد إنه شاف المنبه؟ (للمنبه الملح)
     snoozeCount?: number; // عدد مرات التكرار كل 3 دقائق
+    challenge?: AlarmChallenge; // تحدي إيقاف المنبه الملح (مسح كود)
+    challenges?: ConfirmChallengeType[]; // تحديات إيقاف المنبه بالترتيب (كل تحدي بعد 10 دقايق من اللي قبله)
+    confirmations?: ConfirmChallengeType[]; // قديم: اتحوّل لـ challenges
 }
 
 export interface PlannerTask {

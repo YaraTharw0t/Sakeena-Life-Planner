@@ -3,7 +3,6 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Firestore, doc, getDoc, setDoc } from '@angular/fire/firestore';
-import { environment } from '../../environments/environment';
 import { AiParsedResponse, PrayerSlot } from '../Models/ai-assistant';
 import { StoredMonthEvent, normalizeMonthEvent } from '../Models/month-event';
 import { ExpenseItem, MonthlyBudgetData } from '../Models/budget';
@@ -14,6 +13,8 @@ import { WeeklyPlannerService } from './weekly-planner.service';
 import { MonthStateService } from './month-state.service';
 import { AuthService } from './auth.service';
 import { UserProfileService } from './user-profile.service';
+import { AiProxyService } from './ai-proxy.service';
+import { AiProxyError } from '../Models/ai-proxy';
 
 @Injectable({
     providedIn: 'root',
@@ -25,6 +26,7 @@ export class AiAssistantService {
     private injector = inject(Injector);
     private authService = inject(AuthService);
     private profile = inject(UserProfileService);
+    private proxy = inject(AiProxyService);
     private weeklyService = inject(WeeklyPlannerService);
     private monthState = inject(MonthStateService);
 
@@ -120,32 +122,15 @@ export class AiAssistantService {
         return !!(this.userCustomGeminiKey() || this.userCustomGroqKey());
     }
 
+    // مفاتيح التطبيق نفسه بقت في الـ Worker. هنا بس مفاتيح المستخدمة الخاصة (BYOK) لو حطتها في الإعدادات
     private getGeminiKeys(): string[] {
-        const keys: string[] = [];
-        if (this.userCustomGeminiKey()) {
-            keys.push(this.userCustomGeminiKey());
-        }
-        const envAny = environment as any;
-        if (Array.isArray(envAny.geminiApiKeys)) {
-            keys.push(...envAny.geminiApiKeys.filter((k: string) => !!k?.trim()));
-        } else if (envAny.geminiApiKey) {
-            keys.push(envAny.geminiApiKey.trim());
-        }
-        return Array.from(new Set(keys));
+        const key = this.userCustomGeminiKey().trim();
+        return key ? [key] : [];
     }
 
     private getGroqKeys(): string[] {
-        const keys: string[] = [];
-        if (this.userCustomGroqKey()) {
-            keys.push(this.userCustomGroqKey());
-        }
-        const envAny = environment as any;
-        if (Array.isArray(envAny.groqApiKeys)) {
-            keys.push(...envAny.groqApiKeys.filter((k: string) => !!k?.trim()));
-        } else if (envAny.groqApiKey) {
-            keys.push(envAny.groqApiKey.trim());
-        }
-        return Array.from(new Set(keys));
+        const key = this.userCustomGroqKey().trim();
+        return key ? [key] : [];
     }
 
     // ==================== 1. وضع النداء الصوتي ("يا سكينة") المستقر ====================
@@ -476,52 +461,34 @@ export class AiAssistantService {
             }, 250);
         };
 
-        // 1. ElevenLabs Flash v2.5
-        const elevenKey = (environment as any).elevenLabsApiKey?.trim();
-        if (elevenKey) {
-            try {
-                const voiceId = this.profile.elevenVoiceId();
-                const url = `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`;
+        // 1. ElevenLabs Flash v2.5 (عن طريق الـ Worker، لازم تكون مسجّلة دخول)
+        try {
+            const audioBlob = await this.proxy.textToSpeech(cleanSpeechText, this.profile.elevenVoiceId());
+            if (audioBlob) {
+                const audioUrl = URL.createObjectURL(audioBlob);
+                const audio = new Audio(audioUrl);
+                this.currentAudio = audio;
 
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'xi-api-key': elevenKey
-                    },
-                    body: JSON.stringify({
-                        text: cleanSpeechText,
-                        model_id: 'eleven_flash_v2_5',
-                        voice_settings: {
-                            stability: 0.45,
-                            similarity_boost: 0.80,
-                            style: 0.35
-                        }
-                    })
-                });
-
-                if (response.ok) {
-                    const audioBlob = await response.blob();
-                    const audioUrl = URL.createObjectURL(audioBlob);
-                    const audio = new Audio(audioUrl);
-                    this.currentAudio = audio;
-
-                    audio.onended = () => finishSpeech(audioUrl);
-                    audio.onerror = () => finishSpeech(audioUrl);
-                    await audio.play();
-                    return;
-                }
-            } catch (err) {
-                console.warn('ElevenLabs failed, switching to Gemini Live:', err);
+                audio.onended = () => finishSpeech(audioUrl);
+                audio.onerror = () => finishSpeech(audioUrl);
+                await audio.play();
+                return;
             }
+        } catch (err) {
+            console.warn('ElevenLabs failed, switching to Gemini Live:', err);
         }
 
-        // 2. Gemini Live WebSocket Audio (للمفاتيح العادية AIza)
-        const geminiKeys = this.getGeminiKeys().filter(k => !k.startsWith('AQ.'));
-        for (const key of geminiKeys) {
+        // 2. Gemini Live WebSocket Audio: مفتاحك الخاص (لو حطيتيه) ثم الـ Worker
+        const liveUrls: string[] = this.getGeminiKeys()
+            .filter(k => !k.startsWith('AQ.'))
+            .map(k => `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${k}`);
+        const workerLiveUrl = await this.proxy.liveUrl();
+        if (workerLiveUrl) liveUrls.push(workerLiveUrl);
+
+        for (const wsUrl of liveUrls) {
             for (const liveModel of this.liveAudioModels) {
                 try {
-                    const audioUrl = await this.fetchGeminiLiveAudio(cleanSpeechText, liveModel, key);
+                    const audioUrl = await this.fetchGeminiLiveAudio(cleanSpeechText, liveModel, wsUrl);
                     if (audioUrl) {
                         const audio = new Audio(audioUrl);
                         this.currentAudio = audio;
@@ -551,9 +518,8 @@ export class AiAssistantService {
         }
     }
 
-    private async fetchGeminiLiveAudio(text: string, modelName: string, apiKey: string): Promise<string | null> {
+    private async fetchGeminiLiveAudio(text: string, modelName: string, wsUrl: string): Promise<string | null> {
         const pcmChunks: Uint8Array[] = [];
-        const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${apiKey}`;
 
         await new Promise<void>((resolve, reject) => {
             const ws = new WebSocket(wsUrl);
@@ -849,6 +815,16 @@ ${currentTasksSummary || 'لا توجد مهام حالياً'}
             }
         }
 
+        // 2-ب. من غير مفاتيح شخصية: الأمر يروح للـ Worker (هو اللي بيجرّب Gemini ثم Groq ويعدّ الأوامر اليومية)
+        if (!parsed && !this.hasCustomKeys()) {
+            try {
+                parsed = await this.callProxy(systemPrompt, userText, audioData);
+            } catch (err: any) {
+                lastError = err;
+                console.warn('AI Worker failed:', err);
+            }
+        }
+
         // 3. تنفيذ النتيجة أو عرض رسالة الخطأ بالعربي
         try {
             if (!parsed) throw lastError || new Error('No AI provider succeeded');
@@ -866,7 +842,13 @@ ${currentTasksSummary || 'لا توجد مهام حالياً'}
 
             let userFriendlyArabicMsg = 'معلش حصلت مشكلة مفاجئة في الاتصال، جربي تبعتي الأمر تاني.';
 
-            if (!navigator.onLine || status === 0) {
+            const proxyErr = err as Partial<AiProxyError> | null;
+
+            if (proxyErr?.code === 'DAILY_LIMIT') {
+                userFriendlyArabicMsg = `وصلتي للحد اليومي (${proxyErr.limit ?? 10} أوامر). جربي بكرة أو ضيفي مفتاحك المجاني من الإعدادات.`;
+            } else if (proxyErr?.code === 'UNAUTHENTICATED') {
+                userFriendlyArabicMsg = 'سجّلي دخول الأول عشان أقدر أساعدك، أو ضيفي مفتاحك الخاص من الإعدادات.';
+            } else if (!navigator.onLine || status === 0) {
                 userFriendlyArabicMsg = 'مفيش اتصال بالإنترنت دلوقتي، اتأكدي من الواي فاي أو الباقة وجربي تاني.';
             } else if (status === 429) {
                 userFriendlyArabicMsg = 'بعتنا أوامر كتير ورا بعض، استني 15 ثانية أو ضيفي مفتاحك المجاني من الإعدادات.';
@@ -890,6 +872,24 @@ ${currentTasksSummary || 'لا توجد مهام حالياً'}
             this.isCapturingWakeCommand = false;
             this.accumulatedWakeText = '';
         }
+    }
+
+    // الأمر عن طريق الـ Worker (بيرجّع النص الخام، وإحنا بنحلله هنا زي الباقي)
+    private async callProxy(
+        systemPrompt: string,
+        userText: string | null,
+        audioData: { base64Audio: string; mimeType: string } | null
+    ): Promise<AiParsedResponse> {
+        const res = await this.proxy.runCommand(
+            audioData
+                ? { systemPrompt, audio: { base64: audioData.base64Audio, mimeType: audioData.mimeType } }
+                : { systemPrompt, userText: userText ?? '' }
+        );
+        const parsed = this.safeParseJson(res.raw);
+        if (audioData && !parsed.transcribedText && res.transcript) {
+            parsed.transcribedText = res.transcript;
+        }
+        return parsed;
     }
 
     private async callGroqWithRotation(
